@@ -457,7 +457,7 @@ function applyRole(r) {
   document.querySelectorAll("[data-min]").forEach(el => el.classList.toggle("hidden", RANK[r] < RANK[el.dataset.min]));
   document.querySelectorAll("[data-role-btn]").forEach(b => b.classList.toggle("on", b.dataset.roleBtn === r));
   renderHeader();
-  $("bellBtn").classList.toggle("hidden", RANK[r] < 2 && r !== "ministry");
+  $("bellBtn").classList.toggle("hidden", !me);
 }
 document.querySelectorAll("[data-role-btn]").forEach(b => b.addEventListener("click", () => {
   applyRole(b.dataset.roleBtn); go("home");
