@@ -17,6 +17,7 @@ main{max-width:520px;margin:auto}
 .corner{position:absolute;bottom:8px;width:44px;height:44px;border-radius:10px;background:#fff;display:flex;align-items:center;justify-content:center;overflow:hidden}
 .corner.r{right:8px}.corner.l{left:8px}
 .corner img{width:100%;height:100%;object-fit:contain;padding:2px}
+.emb{display:block;width:34px;height:34px;margin:0 auto 4px;border-radius:50%;background:#fff;padding:2px;box-shadow:0 2px 6px rgba(0,0,0,.3)}
 .hdr .l1{font-size:11px;opacity:.9}
 .hdr .l2{font-size:14px;font-weight:bold;color:#ffe066}
 .hdr .sub{font-size:12px;font-weight:bold;color:#cfe3ff;margin-top:2px}
@@ -50,6 +51,7 @@ main{max-width:520px;margin:auto}
 .b-ghost{background:var(--ghost);color:var(--ghost-t);box-shadow:0 3px 0 #c8d3e0}
 .tier.on{outline:3px solid #fff;outline-offset:-3px}
 .btn3d{background:linear-gradient(#5aa9ff,#1560c7);color:#fff;box-shadow:0 5px 0 #0b3a7a,0 8px 12px rgba(0,0,0,.25);text-shadow:0 1px 2px rgba(0,0,0,.3)}
+.btn3d-box{display:inline-block;max-width:100%;background:linear-gradient(#ffffff,#eaf2fd);border:1px solid #b8cbe6;border-radius:14px;padding:10px 14px;margin:0 0 10px;box-shadow:0 5px 0 #9fb8da,0 8px 12px rgba(0,0,0,.15)}
 
 /* زر الرجوع ثلاثي الأبعاد */
 .back3d{display:inline-flex;align-items:center;gap:6px;padding:9px 16px;border:none;border-radius:12px;background:linear-gradient(#5aa9ff,#1560c7);color:#fff;font-weight:bold;font-family:inherit;font-size:14px;box-shadow:0 5px 0 #0b3a7a,0 8px 12px rgba(0,0,0,.25);text-shadow:0 1px 2px rgba(0,0,0,.3);cursor:pointer;margin-bottom:10px}
@@ -84,7 +86,7 @@ tr.total td{font-weight:bold;background:#f3f6fa}
 /* بيانات المريض في البلاغ */
 .patient-box{border:1px dashed var(--pri);border-radius:12px;padding:10px;margin-top:10px;background:#f7fbff}
 
-/* الجرس والرسائل */
+/* الرسائل */
 .msg{border-right:4px solid var(--pri);background:#f7fbff;border-radius:10px;padding:10px;margin-bottom:8px}
 .msg.unread{border-right-color:#d82a1e;background:#fff4f2}
 .msg .meta{font-size:12px;color:var(--muted)}
@@ -111,6 +113,7 @@ tr.total td{font-weight:bold;background:#f3f6fa}
 
 <!-- الترويسة الرئيسية -->
 <div class="hdr hdr-app">
+  <img class="emb" src="icon-512.png" alt="" onerror="this.style.display='none'">
   <div class="corner r"><img src="1795640448397.jpg" alt="جمهورية السودان" onerror="this.style.display='none'"></div>
   <div class="l1">جمهورية السودان</div>
   <div class="l2">وزارة الصحة الاتحادية</div>
@@ -286,11 +289,11 @@ tr.total td{font-weight:bold;background:#f3f6fa}
     <button class="back3d" data-go="home">← رجوع للقائمة</button>
     <div class="card">
       <div class="grid">
-        <button class="btn b-orange tier" data-tier="ministry">🏛️ الوزارة</button>
-        <button class="btn b-yellow tier" data-tier="states">🗺️ الولايات</button>
-        <button class="btn b-blue tier" data-tier="locs">🏘️ المحليات</button>
-        <button class="btn b-teal tier" data-tier="units">🏥 الوحدات</button>
-        <button class="btn b-green tier full" data-tier="centers">🩺 المراكز الصحية والمعامل</button>
+        <button class="btn btn3d b-orange tier" data-tier="ministry">🏛️ الوزارة</button>
+        <button class="btn btn3d b-yellow tier" data-tier="states">🗺️ الولايات</button>
+        <button class="btn btn3d b-blue tier" data-tier="locs">🏘️ المحليات</button>
+        <button class="btn btn3d b-teal tier" data-tier="units">🏥 الوحدات</button>
+        <button class="btn btn3d b-green tier full" data-tier="centers">🩺 المراكز الصحية والمعامل</button>
       </div>
       <div class="crumb" id="crumb"></div>
       <div id="structBox"></div>
@@ -367,6 +370,7 @@ tr.total td{font-weight:bold;background:#f3f6fa}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 
 <script>
 /* ===== الإعدادات (لا تُغيَّر) ===== */
@@ -385,11 +389,9 @@ const db = firebase.firestore();
 /* ===== الأرقام: قابلة للتعديل والإضافة ===== */
 const ADMIN_PHONES = ["0121346248"];
 const LOC_MGR_PHONE = "0910211755";
-/* أرقام الاتصال لكل جهة: رقمان لكل جهة، ورقم احتياط إن لم يُسجَّل */
+/* أرقام الاتصال: مفتاح الجهة (اسمها كما في القوائم) ← [رقم أول، رقم ثانٍ]. الفارغ يظهر كرقم احتياط */
 const CONTACTS = {
-  "وزارة الصحة الاتحادية": [],
-  "ولاية الجزيرة": [],
-  "محلية أم القرى": []
+  "وزارة الصحة الاتحادية": ["0121346248", ""]
 };
 const FALLBACK = "رقم احتياط - بانتظار الاعتماد";
 
@@ -429,13 +431,18 @@ const MONTHS = ["يناير","فبراير","مارس","أبريل","مايو","
 /* ===== الحالة ===== */
 const $ = id => document.getElementById(id);
 let me = null, role = "entry", reports = [], registering = false, pendingPre = null;
-let tier = "ministry", sel = {}, msgs = [];
+let tier = "ministry", sel = {}, msgs = [], cTier = "states";
 
 const normPhone = s => String(s || "").replace(/\D/g, "");
 const emailOf = p => p + "@cq-center.app";
 const ymd = d => new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const opts = arr => arr.map(x => `<option value="${esc(x)}">${esc(x)}</option>`).join("");
+/* تحويل رقم سوداني إلى صيغة واتساب الدولية */
+const waTo = (phone, text) => {
+  const p = String(phone || "").replace(/\D/g, "").replace(/^0/, "");
+  window.open("https://wa.me/249" + p + "?text=" + encodeURIComponent(text), "_blank");
+};
 
 /* ===== أجزاء الترويسة حسب المستخدم ===== */
 function headParts() {
@@ -449,6 +456,17 @@ function headParts() {
 }
 function renderHeader() { $("hSub").textContent = headParts().join(" – "); }
 
+/* ===== الرسائل: مَن يستقبل ماذا ===== */
+function msgQuery() {
+  if (!me) return null;
+  const c = db.collection("messages");
+  if (role === "sysadmin" || role === "ministry") return c.where("toRole", "==", "ministry");
+  if (role === "state") return c.where("toRole", "==", "state").where("toState", "==", me.state);
+  if (role === "locality") return c.where("toRole", "==", "locality").where("toLocality", "==", me.locality);
+  if (role === "unit") return c.where("toRole", "==", "unit").where("toUnit", "==", me.unit);
+  return null;
+}
+
 /* ===== الأدوار ===== */
 function applyRole(r) {
   role = r;
@@ -457,7 +475,7 @@ function applyRole(r) {
   document.querySelectorAll("[data-min]").forEach(el => el.classList.toggle("hidden", RANK[r] < RANK[el.dataset.min]));
   document.querySelectorAll("[data-role-btn]").forEach(b => b.classList.toggle("on", b.dataset.roleBtn === r));
   renderHeader();
-  $("bellBtn").classList.toggle("hidden", !me);
+  $("bellBtn").classList.toggle("hidden", !me || !msgQuery());
 }
 document.querySelectorAll("[data-role-btn]").forEach(b => b.addEventListener("click", () => {
   applyRole(b.dataset.roleBtn); go("home");
@@ -505,7 +523,7 @@ function renderStruct() {
 
   if (tier === "ministry") {
     box.innerHTML = `<h3>وزارة الصحة الاتحادية</h3>` +
-      ADMIN_PHONES.map(p => `<a class="btn b-blue" href="tel:${p}">📞 ${p}</a>`).join("");
+      ADMIN_PHONES.map(p => `<a class="btn btn3d b-blue" href="tel:${p}">📞 ${p}</a>`).join("");
     return;
   }
 
@@ -569,6 +587,16 @@ function fillNew(pre) {
 function openNew(pre) { pendingPre = pre; go("new"); }
 $("disease").addEventListener("change", () => $("otherWrap").classList.toggle("hidden", $("disease").value !== "أخرى"));
 
+/* إرسال رسالة تنبيه إلى جهة معينة (لا تُوقف حفظ البلاغ إن فشلت) */
+async function notify(extra, title) {
+  try {
+    await db.collection("messages").add(Object.assign({
+      title, from: me.name || "", fromUid: me.uid, fromPhone: me.phone || "",
+      read: false, created: Date.now(), date: ymd(new Date())
+    }, extra));
+  } catch (e) {}
+}
+
 /* ===== حفظ البلاغ ===== */
 $("saveBtn").addEventListener("click", async () => {
   if (!me) return alert("سجّل الدخول أولاً");
@@ -582,7 +610,7 @@ $("saveBtn").addEventListener("click", async () => {
   $("saveBtn").disabled = true;
   try {
     await db.collection("reports").add({
-      owner: me.uid, by: me.name || "",
+      owner: me.uid, by: me.name || "", reporterPhone: me.phone || "",
       state: $("state").value, locality: $("locality").value, unit: $("unit").value || "",
       fType: $("fType").value, facility: fac,
       director: $("director").value.trim(), labStaff: $("labStaff").value.trim(), labInfo: $("labInfo").value.trim(),
@@ -591,6 +619,11 @@ $("saveBtn").addEventListener("click", async () => {
       disease: dz, date: $("date").value,
       status: $("status").value, symptoms: $("symptoms").value.trim(), created: Date.now()
     });
+    const title = "تقرير جديد: " + dz + " - " + fac;
+    await notify({ toRole: "ministry" }, title);
+    await notify({ toRole: "state", toState: $("state").value }, title);
+    await notify({ toRole: "locality", toLocality: $("locality").value }, title);
+    if ($("unit").value) await notify({ toRole: "unit", toUnit: $("unit").value }, title);
     await loadReports();
     alert("تم حفظ البلاغ ✓");
     go("home");
@@ -634,13 +667,15 @@ function renderStats() {
 
 /* ===== الرسائل والجرس ===== */
 async function loadMsgs() {
+  const q = msgQuery();
   try {
-    const snap = await db.collection("messages").where("to", "==", me.uid).get();
-    msgs = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.created || 0) - (a.created || 0));
+    const snap = q ? await q.get() : null;
+    msgs = snap ? snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.created || 0) - (a.created || 0)) : [];
   } catch (e) { msgs = []; }
   const unread = msgs.filter(m => !m.read).length;
   $("bellCnt").textContent = unread;
   $("bellCnt").classList.toggle("hidden", unread === 0);
+  $("bellBtn").classList.toggle("hidden", !q);
 }
 $("bellBtn").addEventListener("click", () => go("msgs"));
 function renderMsgs() {
@@ -724,7 +759,7 @@ function renderAnnual() {
     table(["المرض", ...MONTHS, "الإجمالي"], rows, tot);
 }
 
-/* ===== حفظ كصورة وإرسال واتساب لمدير المبلّغ ===== */
+/* ===== حفظ كصورة وواتساب ===== */
 async function captureAsImage(elId, name) {
   if (typeof html2canvas === "undefined") { alert("تعذّر تحميل مكتبة الصورة، تأكد من الإنترنت"); return; }
   const canvas = await html2canvas($(elId), { backgroundColor: "#ffffff", scale: 2 });
@@ -733,31 +768,40 @@ async function captureAsImage(elId, name) {
   a.download = name + ".png";
   a.click();
 }
-function waDirector(text) {
-  const phone = ADMIN_PHONES[0];
-  window.open("https://wa.me/249" + phone.replace(/^0/, "") + "?text=" + encodeURIComponent(text), "_blank");
-}
 $("dImg").addEventListener("click", () => captureAsImage("dBody", "daily-report"));
 $("aImg").addEventListener("click", () => captureAsImage("aBody", "annual-report"));
-$("dWa").addEventListener("click", () => waDirector("التقرير الفوري واليومي - " + (headParts().join(" - ") || "")));
-$("aWa").addEventListener("click", () => waDirector("التقرير السنوي - " + (headParts().join(" - ") || "")));
+/* الزر يرسل إلى رقم المبلّغ نفسه (الرقم المسجل في حسابه) */
+$("dWa").addEventListener("click", () => waTo((me && me.phone) || ADMIN_PHONES[0], "التقرير الفوري واليومي - " + (headParts().join(" - ") || "")));
+$("aWa").addEventListener("click", () => waTo((me && me.phone) || ADMIN_PHONES[0], "التقرير السنوي - " + (headParts().join(" - ") || "")));
 
-/* ===== أرقام المديرين ===== */
+/* ===== أرقام المديرين: بالتدرج حسب النطاق ===== */
+const CT_TIERS = [["states", "🗺️ الولايات"], ["locs", "🏘️ المحليات"], ["units", "🏥 الوحدات"], ["centers", "🩺 المراكز"]];
+function contactNames() {
+  sel = {};
+  if (cTier === "states") return scopeStates();
+  if (cTier === "locs") return scopeLocs().map(x => x.l);
+  if (cTier === "units") return scopedUnits().map(x => x.u);
+  return scopedUnits().flatMap(x => (FACS[x.loc] && FACS[x.loc][x.u]) || []);
+}
+function contactCard(name) {
+  const p = CONTACTS[name] || [];
+  const btn = n => n
+    ? `<a class="btn btn3d b-blue" href="tel:${esc(n)}">📞 ${esc(n)}</a>`
+    : `<button class="btn btn3d b-ghost" disabled>📞 ${FALLBACK}</button>`;
+  return `<div class="btn3d-box"><strong>${esc(name)}</strong>${btn(p[0])}${btn(p[1])}</div>`;
+}
 function renderContacts() {
-  const row = (name) => {
-    const p = CONTACTS[name] || [];
-    const a = p[0] ? `<a class="btn b-blue" href="tel:${esc(p[0])}">📞 ${esc(p[0])}</a>` : `<button class="btn b-ghost" disabled>📞 ${FALLBACK}</button>`;
-    const b = p[1] ? `<a class="btn b-blue" href="tel:${esc(p[1])}">📞 ${esc(p[1])}</a>` : `<button class="btn b-ghost" disabled>📞 ${FALLBACK}</button>`;
-    return `<div class="rec"><strong>${esc(name)}</strong>${a}${b}</div>`;
-  };
+  const names = contactNames();
   $("contactsCard").innerHTML = `
     <h3>أرقام المديرين للتواصل</h3>
-    <div class="rec"><strong>وزارة الصحة الاتحادية</strong>
-      ${ADMIN_PHONES.map(p => `<a class="btn b-blue" href="tel:${esc(p)}">📞 ${esc(p)}</a>`).join("")}
-    </div>
-    ${row("ولاية الجزيرة")}
-    ${row("محلية أم القرى")}`;
+    <div class="grid">${CT_TIERS.map(([k, l]) => `<button class="btn btn3d ${cTier === k ? "b-yellow" : "b-blue"}" data-ct="${k}">${l}</button>`).join("")}</div>
+    ${contactCard("وزارة الصحة الاتحادية")}
+    ${names.map(contactCard).join("") || '<div class="empty">لا توجد جهات في نطاقك</div>'}`;
 }
+$("contactsCard").addEventListener("click", e => {
+  const b = e.target.closest("[data-ct]");
+  if (b) { cTier = b.dataset.ct; renderContacts(); }
+});
 
 /* ===== المستخدمون والصلاحيات ===== */
 async function renderUsers() {
@@ -769,7 +813,7 @@ async function renderUsers() {
     if (role === "locality") list = list.filter(u => u.locality === me.locality);
     if (role === "state") list = list.filter(u => u.state === me.state);
     box.innerHTML = list.length ? list.map(u => `
-      <div class="rec btn3d-box">
+      <div class="btn3d-box">
         <strong>${esc(u.name || "—")}</strong> <span class="muted">${esc(u.phone || "")}</span> · ${esc(RNAME[u.role] || u.role || "—")}
         <div class="user-line">${esc(u.state || "—")} – محلية ${esc(u.locality || "—")} – ${esc(u.unit || "—")} – ${esc(u.facility || "—")}</div>
       </div>`).join("") : '<div class="empty">لا يوجد مستخدمون</div>';
