@@ -899,10 +899,31 @@ function ministryPlain() {
   const nums = ["0969695656", ...extraMin()];
   return `<div class="btn3d-box ministry-box" style="display:block"><strong>وزارة الصحة الاتحادية</strong>${nums.map(n => `<div style="font-size:17px;font-weight:bold;color:#a04a0c;margin-top:6px">${esc(n)}</div>`).join("")}</div>`;
 }
+function epiEntityHtml(pred) {
+  const addDays = n => { const d = new Date(); d.setDate(d.getDate() + n); return ymd(d); };
+  const today = ymd(new Date()), d7 = addDays(-6), p7 = addDays(-13);
+  const all = reports.filter(pred);
+  const cur = all.filter(r => r.date >= d7 && r.date <= today);
+  const prev = all.filter(r => r.date >= p7 && r.date < d7);
+  const cnt = (g, st) => g.filter(r => r.status === st).length;
+  const deaths = cur.filter(r => r.status === "متوفى" || r.status === "وفاة").length;
+  const pct = prev.length ? Math.round((cur.length - prev.length) / prev.length * 100) : null;
+  const trend = pct === null ? "لا توجد بيانات للمقارنة" : (pct > 0 ? "▲ زيادة " + pct + "%" : pct < 0 ? "▼ انخفاض " + Math.abs(pct) + "%" : "■ مستقر");
+  const dis = {};
+  cur.forEach(r => { dis[r.disease] = (dis[r.disease] || 0) + 1; });
+  const dl = Object.entries(dis).sort((x, y) => y[1] - x[1]);
+  return `<div class="btn3d-box" style="display:block;margin-top:8px">
+    <div class="row"><span>إجمالي الحالات (7 أيام)</span><strong>${cur.length}</strong></div>
+    <div class="row"><span>المقارنة بالأسبوع السابق</span><strong>${esc(trend)}</strong></div>
+    <div class="row"><span>مؤكدة / مشتبه بها</span><strong>${cnt(cur, "مؤكد")} / ${cnt(cur, "مشتبه به")}</strong></div>
+    <div class="row"><span>وفيات / متعافون</span><strong>${deaths} / ${cnt(cur, "متعافٍ")}</strong></div>
+    ${dl.length ? dl.map(([k, n]) => `<div class="row"><span>${esc(k)}</span><strong>${n}</strong></div>`).join("") : '<div class="muted">لا توجد حالات في آخر 7 أيام</div>'}
+  </div>`;
+}
 function toggleLast(id) {
   const box = document.getElementById(id);
   if (box.dataset.done !== "1") {
-    box.innerHTML = reports.filter(window.__pred[id]).slice(0, 10).map(recHtml).join("") || '<div class="empty">لا توجد تقارير</div>';
+    box.innerHTML = epiEntityHtml(window.__pred[id]);
     box.dataset.done = "1";
   }
   box.classList.toggle("hidden");
@@ -917,7 +938,7 @@ function contactRow(key, pred) {
   window.__pred = window.__pred || {};
   if (pred) window.__pred[id] = pred;
   return `<div class="btn3d-box user-box" style="display:block"><strong>${esc(key)}</strong>${btns}
-    ${pred ? `<button class="btn btn3d b-blue" onclick="toggleLast('${id}')">📋 آخر 10 تقارير</button><div id="${id}" class="hidden" data-done="0"></div>` : ""}</div>`;
+    ${pred ? `<button class="btn btn3d b-blue" onclick="toggleLast('${id}')">🩺 الموقف الوبائي الراهن في آخر 7 أيام</button><div id="${id}" class="hidden" data-done="0"></div>` : ""}</div>`;
 }
 function dLocs() {
   const out = [];
