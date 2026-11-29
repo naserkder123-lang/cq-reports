@@ -582,7 +582,7 @@ function renderStruct() {
     const cs = scopedUnits().filter(x => x.u === sel.unit)
       .flatMap(x => (FACS[x.loc] && FACS[x.loc][x.u] || []).map(f => ({ f, s: x.s, loc: x.loc, u: x.u })));
     window.__centers = cs;
-    box.innerHTML = "<h3>اختر مركزك</h3>" + (cs.length ? cs.map((c, i) => `<div class="btn3d-box user-box" style="display:block"><strong>${esc(c.f)}</strong>
+    box.innerHTML = "<h3>اختر إدارتك</h3>" + (cs.length ? cs.map((c, i) => `<div class="btn3d-box user-box" style="display:block"><strong>${esc(c.f)}</strong>
       <div class="grid"><button class="btn btn3d b-green" data-ci="${i}" data-kind="director">👤 مدير المركز</button><button class="btn btn3d b-teal" data-ci="${i}" data-kind="lab">🔬 مدير المعمل</button></div></div>`).join("") : pending);
     box.onclick = e => {
       const b = e.target.closest("[data-ci]"); if (!b) return;
