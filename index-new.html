@@ -180,7 +180,7 @@ tr.total td{font-weight:bold;background:#f3f6fa}
       <button class="btn b-yellow" data-min="locality" data-go="struct">🗺️ الهيكل الإداري</button>
       <button class="btn b-green" data-go="stats">📊 الإحصائيات</button>
       <button class="btn b-gray" data-go="reports">📤 التقارير</button>
-      <button class="btn b-yellow full" data-go="contacts">📞 أرقام المديرين</button>
+      <button class="btn b-yellow full" data-go="contacts">📞 دليل أرقام المدراء</button>
       <a class="btn b-green full" href="national-registry.html" style="display:block;text-align:center;text-decoration:none">🗂️ السجل القومي للولايات</a>
       <button class="btn b-blue full" data-min="locality" data-go="users">👥 المستخدمون والصلاحيات</button>
     </div>
@@ -326,7 +326,7 @@ tr.total td{font-weight:bold;background:#f3f6fa}
         <div class="exp">
           <button onclick="window.print()">🖨 طباعة</button>
           <button onclick="window.print()">📄 PDF</button>
-          <button id="dImg">🖼 حفظ كصورة</button>
+          <button id="dImg">🖼 حفظ التقرير كصورة</button>
           <button id="dWa">📲 واتساب لمدير المبلّغ</button>
         </div>
       </div>
@@ -344,7 +344,7 @@ tr.total td{font-weight:bold;background:#f3f6fa}
         <div class="exp">
           <button onclick="window.print()">🖨 طباعة</button>
           <button onclick="window.print()">📄 PDF</button>
-          <button id="aImg">🖼 حفظ كصورة</button>
+          <button id="aImg">🖼 حفظ التقرير كصورة</button>
           <button id="aWa">📲 واتساب لمدير المبلّغ</button>
         </div>
       </div>
@@ -392,7 +392,7 @@ const ADMIN_PHONES = ["0121346248"];
 const LOC_MGR_PHONE = "0910211755";
 /* أرقام الاتصال: مفتاح الجهة ← [رقم أول، رقم ثانٍ]. الفارغ يظهر كرقم احتياط */
 const CONTACTS = {
-  "وزارة الصحة الاتحادية": ["0121346248", ""]
+  "وزارة الصحة الاتحادية": ["0969695656", ""]
 };
 const FALLBACK = "رقم احتياط - بانتظار الاعتماد";
 
@@ -524,7 +524,7 @@ function renderStruct() {
 
   if (tier === "ministry") {
     box.innerHTML = `<h3>وزارة الصحة الاتحادية</h3>` +
-      ADMIN_PHONES.map(p => `<a class="btn btn3d b-blue" href="tel:${p}">📞 ${p}</a>`).join("");
+      ["0969695656"].map(p => `<a class="btn btn3d b-blue" href="tel:${p}">📞 ${p}</a>`).join("");
     return;
   }
 
@@ -764,10 +764,17 @@ function renderAnnual() {
 async function captureAsImage(elId, name) {
   if (typeof html2canvas === "undefined") { alert("تعذّر تحميل مكتبة الصورة، تأكد من الإنترنت"); return; }
   const canvas = await html2canvas($(elId), { backgroundColor: "#ffffff", scale: 2 });
+  const blob = await new Promise(res => canvas.toBlob(res, "image/png"));
+  const file = new File([blob], name + ".png", { type: "image/png" });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file], title: name }); return; }
+    catch (e) { if (e && e.name === "AbortError") return; }
+  }
   const a = document.createElement("a");
-  a.href = canvas.toDataURL("image/png");
+  a.href = URL.createObjectURL(blob);
   a.download = name + ".png";
   a.click();
+  alert("تم حفظ الصورة في التنزيلات. افتح واتساب وأرفقها من هناك.");
 }
 $("dImg").addEventListener("click", () => captureAsImage("dBody", "daily-report"));
 $("aImg").addEventListener("click", () => captureAsImage("aBody", "annual-report"));
@@ -794,7 +801,7 @@ function contactCard(name) {
 function renderContacts() {
   const names = contactNames();
   $("contactsCard").innerHTML = `
-    <h3>أرقام المديرين للتواصل</h3>
+    <h3>دليل أرقام المدراء</h3>
     <div class="grid">${CT_TIERS.map(([k, l]) => `<button class="btn btn3d ${cTier === k ? "b-yellow" : "b-blue"}" data-ct="${k}">${l}</button>`).join("")}</div>
     ${contactCard("وزارة الصحة الاتحادية")}
     ${names.map(contactCard).join("") || '<div class="empty">لا توجد جهات في نطاقك</div>'}`;
