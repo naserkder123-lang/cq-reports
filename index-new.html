@@ -110,6 +110,10 @@ tr.total td{font-weight:bold;background:#f3f6fa}
 .user-box{background:linear-gradient(#dfeefe,#c3dcf5);border-color:#9bbde3}
 .ministry-box{border:2px solid #e8701a;background:linear-gradient(#fff4e8,#ffe0c2)}
 .ministry-box strong{color:#a04a0c}
+.popup{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;z-index:50;padding:12px}
+.popbox{background:var(--card);color:var(--text);border-radius:16px;padding:14px;max-width:460px;width:100%;max-height:85vh;overflow:auto}
+.popclose{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.popclose button{min-height:0;padding:4px 12px;margin:0;box-shadow:none}
 </style>
 </head>
 <body>
@@ -526,7 +530,7 @@ function go(v) {
   if (v === "daily") { if (!$("dDate").value) $("dDate").value = ymd(new Date()); renderDaily(); }
   if (v === "weekly") { if (!$("wTo").value) { const d = new Date(); $("wTo").value = ymd(d); d.setDate(d.getDate() - 6); $("wFrom").value = ymd(d); } renderWeekly(); }
   if (v === "annual") { fillYears(); renderAnnual(); }
-  if (v === "contacts") renderContacts();
+  if (v === "contacts") { dSel = dSel || {}; renderContacts(); }
   if (v === "users") renderUsers();
   if (v === "msgs") renderMsgs();
   window.scrollTo(0, 0);
@@ -573,9 +577,17 @@ function renderStruct() {
     items = scopedUnits().map(x => ({ l: x.u, c: "b-teal", a: () => { sel = { state: x.s, loc: x.loc, unit: x.u }; tier = "centers"; renderStruct(); } }));
   } else {
     if (!sel.unit) { box.innerHTML = hint("اختر الوحدة الإدارية"); return; }
-    h = "<h3>المراكز الصحية والمعامل</h3>";
-    items = scopedUnits().filter(x => x.u === sel.unit)
-      .flatMap(x => (FACS[x.loc] && FACS[x.loc][x.u] || []).map(f => ({ l: f, c: "b-green", a: () => openNew({ state: x.s, loc: x.loc, unit: x.u, facility: f }) })));
+    const cs = scopedUnits().filter(x => x.u === sel.unit)
+      .flatMap(x => (FACS[x.loc] && FACS[x.loc][x.u] || []).map(f => ({ f, s: x.s, loc: x.loc, u: x.u })));
+    window.__centers = cs;
+    box.innerHTML = "<h3>المراكز الصحية والمعامل</h3>" + (cs.length ? cs.map((c, i) => `<div class="btn3d-box user-box" style="display:block"><strong>${esc(c.f)}</strong>
+      <div class="grid"><button class="btn btn3d b-green" data-ci="${i}" data-kind="director">👤 مدير المركز</button><button class="btn btn3d b-teal" data-ci="${i}" data-kind="lab">🔬 مدير المعمل</button></div></div>`).join("") : pending);
+    box.onclick = e => {
+      const b = e.target.closest("[data-ci]"); if (!b) return;
+      const c = window.__centers[+b.dataset.ci];
+      if (b.dataset.kind === "director") openDirectorPop(c); else openLabPop(c);
+    };
+    return;
   }
   box.innerHTML = h + (items.length
     ? `<div class="grid">${items.map((it, i) => `<button class="btn btn3d ${it.c}" data-i="${i}">${esc(it.l)}</button>`).join("")}</div>`
@@ -878,34 +890,105 @@ async function shareReportImage(elId, name, text) {
   alert("تم حفظ الصورة في التنزيلات. افتح واتساب وأرفقها من هناك.");
 }
 
-/* ===== أرقام المديرين: بالتدرج حسب النطاق ===== */
-const CT_TIERS = [["states", "🗺️ الولايات"], ["locs", "🏘️ المحليات"], ["units", "🏥 الوحدات"], ["centers", "🩺 المراكز"]];
-function contactNames() {
-  sel = {};
-  if (cTier === "states") return scopeStates();
-  if (cTier === "locs") return scopeLocs().map(x => x.l);
-  if (cTier === "units") return scopedUnits().map(x => x.u);
-  return scopedUnits().flatMap(x => (FACS[x.loc] && FACS[x.loc][x.u]) || []);
+/* ===== دليل أرقام المدراء ===== */
+let dTier = "ministry", dSel = {};
+const waLink = n => "https://wa.me/249" + String(n).replace(/^0/, "");
+function ministryPlain() {
+  const nums = ["0969695656", ...extraMin()];
+  return `<div class="btn3d-box ministry-box" style="display:block"><strong>وزارة الصحة الاتحادية</strong>${nums.map(n => `<div style="font-size:17px;font-weight:bold;color:#a04a0c;margin-top:6px">${esc(n)}</div>`).join("")}</div>`;
 }
-function contactCard(name) {
-  const p = CONTACTS[name] || [];
-  const btn = n => n
-    ? `<a class="btn btn3d b-blue" href="tel:${esc(n)}">📞 ${esc(n)}</a>`
-    : `<button class="btn btn3d b-ghost" disabled>📞 ${FALLBACK}</button>`;
-  return `<div class="btn3d-box"><strong>${esc(name)}</strong>${btn(p[0])}${btn(p[1])}</div>`;
+function toggleLast(id) {
+  const box = document.getElementById(id);
+  if (box.dataset.done !== "1") {
+    const pred = window.__pred[id];
+    box.innerHTML = reports.filter(pred).slice(0, 10).map(recHtml).join("") || '<div class="empty">لا توجد تقارير</div>';
+    box.dataset.done = "1";
+  }
+  box.classList.toggle("hidden");
+}
+function contactRow(key, pred, drill) {
+  const p = CONTACTS[key] || [];
+  const nums = p.length ? p : [""];
+  const btns = nums.map(n => n
+    ? `<a class="btn btn3d b-blue" href="tel:${esc(n)}">📞 ${esc(n)}</a><a class="btn btn3d b-green" href="${waLink(n)}" target="_blank" rel="noopener">💬 واتساب</a>`
+    : `<button class="btn btn3d b-ghost" disabled>📞 ${FALLBACK}</button>`).join("");
+  const id = "rp" + Math.random().toString(36).slice(2, 9);
+  window.__pred = window.__pred || {};
+  if (pred) window.__pred[id] = pred;
+  return `<div class="btn3d-box user-box" style="display:block"><strong>${esc(key)}</strong>${btns}
+    ${pred ? `<button class="btn btn3d b-blue" onclick="toggleLast('${id}')">📋 آخر 10 تقارير</button><div id="${id}" class="hidden" data-done="0"></div>` : ""}
+    ${drill ? `<button class="btn btn3d b-yellow" data-dgo="${drill}" data-v="${esc(key)}">📂 فتح</button>` : ""}</div>`;
+}
+function dLocs() {
+  const out = [];
+  (dSel.state ? [dSel.state] : scopeStates()).forEach(s => (LOCS[s] || []).forEach(l => {
+    if (role === "locality" && l !== (me || DEF).locality) return;
+    out.push({ s, l });
+  }));
+  return out;
+}
+function dUnits() {
+  return dLocs().filter(x => !dSel.loc || x.l === dSel.loc)
+    .flatMap(x => (UNITS[x.l] || []).map(u => ({ s: x.s, loc: x.l, u })));
 }
 function renderContacts() {
-  const names = contactNames();
-  $("contactsCard").innerHTML = `
-    <h3>دليل أرقام المدراء</h3>
-    <div class="grid">${CT_TIERS.map(([k, l]) => `<button class="btn btn3d ${cTier === k ? "b-yellow" : "b-blue"}" data-ct="${k}">${l}</button>`).join("")}</div>
-    ${ministryCard()}
-    ${names.map(contactCard).join("") || '<div class="empty">لا توجد جهات في نطاقك</div>'}`;
+  const hint = t => `<div class="empty">${t}</div>`;
+  const top = `<div class="grid">
+    <button class="btn btn3d b-orange full ${dTier === "ministry" ? "on" : ""}" data-dt="ministry">🏛️ الوزارة</button>
+    <button class="btn btn3d b-yellow full ${["states","locs","units","centers"].includes(dTier) ? "on" : ""}" data-dt="states">🗺️ الولايات</button>
+  </div>`;
+  let body = "";
+  if (dTier === "ministry") body = ministryPlain();
+  else if (dTier === "states") body = scopeStates().map(s => contactRow(s, r => r.state === s, "states")).join("");
+  else if (dTier === "locs") body = !dSel.state ? hint("اختر الولاية") : dLocs().map(x => contactRow(x.l, r => r.locality === x.l, "locs")).join("");
+  else if (dTier === "units") body = !dSel.loc ? hint("اختر المحلية") : dUnits().map(x => contactRow(x.u, r => r.unit === x.u, "units")).join("");
+  else body = !dSel.unit ? hint("اختر الوحدة الإدارية") : dUnits().filter(x => x.u === dSel.unit)
+    .flatMap(x => (FACS[x.loc] && FACS[x.loc][x.u]) || []).map(f => contactRow(f, r => r.facility === f)).join("");
+  $("contactsCard").innerHTML = `<h3>دليل أرقام المدراء</h3>` + top + (body || hint("لا توجد جهات في نطاقك"));
 }
 $("contactsCard").addEventListener("click", e => {
-  const b = e.target.closest("[data-ct]");
-  if (b) { cTier = b.dataset.ct; renderContacts(); }
+  const t = e.target.closest("[data-dt]"), g = e.target.closest("[data-dgo]");
+  if (t) { dTier = t.dataset.dt; dSel = {}; renderContacts(); return; }
+  if (g) {
+    const v = g.dataset.v, k = g.dataset.dgo;
+    if (k === "states") { dSel = { state: v }; dTier = "locs"; }
+    else if (k === "locs") { dSel = { state: dSel.state, loc: v }; dTier = "units"; }
+    else if (k === "units") { dSel = { state: dSel.state, loc: dSel.loc, unit: v }; dTier = "centers"; }
+    renderContacts();
+  }
 });
+
+/* ===== النافذة المنبثقة للمراكز ===== */
+function openPop(title, body) {
+  let pop = $("popup");
+  if (!pop) { pop = document.createElement("div"); pop.id = "popup"; pop.className = "popup"; document.body.appendChild(pop); }
+  pop.innerHTML = `<div class="popbox"><div class="popclose"><strong>${esc(title)}</strong><button onclick="closePop()">✕</button></div>${body}</div>`;
+  pop.style.display = "flex";
+  pop.onclick = e => {
+    if (e.target === pop) { closePop(); return; }
+    const v = e.target.closest("[data-pview]");
+    if (v) { $("popPanel").innerHTML = contactRow(v.dataset.pview); return; }
+    if (e.target.closest("[data-pdir]")) { const c = window.__popCtx; gotoDirectory(c.s, c.loc, c.u); }
+  };
+}
+function closePop() { const p = $("popup"); if (p) p.style.display = "none"; }
+function gotoDirectory(state, loc, unit) {
+  dSel = { state, loc, unit }; dTier = "centers";
+  closePop(); go("contacts");
+}
+function openDirectorPop(c) {
+  window.__popCtx = c;
+  openPop(c.f + " - مدير المركز", `<div class="grid">
+    <button class="btn btn3d b-blue" data-pview="${esc(c.f + " - الطبيب")}">🩺 الطبيب</button>
+    <button class="btn btn3d b-blue" data-pview="${esc(c.f + " - المساعد الطبي")}">🧑‍⚕️ المساعد الطبي</button>
+    <button class="btn btn3d b-yellow full" data-pdir="1">📖 دليل أرقام المدراء</button>
+  </div><div id="popPanel"></div>`);
+}
+function openLabPop(c) {
+  window.__popCtx = c;
+  openPop(c.f + " - مدير المعمل", `<div id="popPanel">${contactRow(c.f + " - مدير المعمل", r => r.facility === c.f && r.fType === "معمل")}</div>
+    <button class="btn btn3d b-yellow" data-pdir="1">📖 دليل أرقام المدراء</button>`);
+}
 
 /* ===== المستخدمون والصلاحيات ===== */
 async function renderUsers() {
