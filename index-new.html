@@ -107,6 +107,9 @@ tr.total td{font-weight:bold;background:#f3f6fa}
   .card{border:none;box-shadow:none;margin:0}
   .hdr{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
+.user-box{background:linear-gradient(#dfeefe,#c3dcf5);border-color:#9bbde3}
+.ministry-box{border:2px solid #e8701a;background:linear-gradient(#fff4e8,#ffe0c2)}
+.ministry-box strong{color:#a04a0c}
 </style>
 </head>
 <body>
@@ -215,6 +218,8 @@ tr.total td{font-weight:bold;background:#f3f6fa}
       <select id="unit"></select>
       <label for="fType">نوع المنشأة</label>
       <select id="fType"><option>مركز صحي</option><option>معمل</option></select>
+      <label for="rGroup">المجموعة (عدد المراكز)</label>
+      <select id="rGroup"><option value="">اختر</option><option>المجموعة الأولى (18 مركزاً)</option><option>المجموعة الثانية (38 مركزاً)</option></select>
       <label for="facility">اسم المركز أو المعمل</label>
       <input id="facility" list="facList" placeholder="اختر أو اكتب الاسم">
       <datalist id="facList"></datalist>
@@ -241,8 +246,14 @@ tr.total td{font-weight:bold;background:#f3f6fa}
         <input id="pPhone" inputmode="tel" placeholder="اختياري">
       </div>
 
+      <label for="rList">القائمة</label>
+      <select id="rList"><option value="A">القائمة (أ) فورية ويومية</option><option value="B">القائمة (ب) أسبوعية</option></select>
       <label for="disease">المرض</label>
-      <select id="disease"><option>ملاريا</option><option>حمى الضنك</option><option>الكوليرا</option><option>التيفويد</option><option>أخرى</option></select>
+      <select id="disease"></select>
+      <div id="hepWrap" class="hidden">
+        <label for="hepType">نوع الفيروس الكبدي (اختياري)</label>
+        <select id="hepType"><option value="">غير معروف</option><option>A</option><option>B</option><option>C</option><option>E</option></select>
+      </div>
       <div id="otherWrap" class="hidden">
         <label for="otherDisease">اسم المرض</label>
         <input id="otherDisease">
@@ -290,11 +301,8 @@ tr.total td{font-weight:bold;background:#f3f6fa}
     <button class="back3d" data-go="home">← رجوع للقائمة</button>
     <div class="card">
       <div class="grid">
-        <button class="btn btn3d b-orange tier" data-tier="ministry">🏛️ الوزارة</button>
-        <button class="btn btn3d b-yellow tier" data-tier="states">🗺️ الولايات</button>
-        <button class="btn btn3d b-blue tier" data-tier="locs">🏘️ المحليات</button>
-        <button class="btn btn3d b-teal tier" data-tier="units">🏥 الوحدات</button>
-        <button class="btn btn3d b-green tier full" data-tier="centers">🩺 المراكز الصحية والمعامل</button>
+        <button class="btn btn3d b-orange tier full" data-tier="ministry">🏛️ الوزارة</button>
+        <button class="btn btn3d b-yellow tier full" data-tier="states">🗺️ الولايات</button>
       </div>
       <div class="crumb" id="crumb"></div>
       <div id="structBox"></div>
@@ -308,10 +316,7 @@ tr.total td{font-weight:bold;background:#f3f6fa}
       <h3>التقارير</h3>
       <p class="muted">التقارير تُفتح داخل التطبيق، ومن زر الطباعة تختار «حفظ كـ PDF».</p>
       <button class="btn b-red" data-go="daily">🚨 فورية ويومية (القائمة أ)</button>
-      <button class="btn b-blue" disabled>📅 أسبوعية (القائمة ب) · قريباً</button>
-      <button class="btn b-orange" disabled>🗓️ ربع سنوية · قريباً</button>
-      <button class="btn b-teal" disabled>📘 نصف سنوية · قريباً</button>
-      <button class="btn b-purple" disabled>📗 ثلاثة أرباع السنة · قريباً</button>
+      <button class="btn b-blue" data-go="weekly">📅 أسبوعية (القائمة ب)</button>
       <button class="btn b-green" data-go="annual">🏆 سنوية</button>
     </div>
   </div>
@@ -323,11 +328,13 @@ tr.total td{font-weight:bold;background:#f3f6fa}
       <div class="card">
         <label for="dDate">تاريخ التقرير</label>
         <input id="dDate" type="date">
+        <label for="dGroup">المجموعة</label>
+        <select id="dGroup"><option value="">الكل</option><option>المجموعة الأولى (18 مركزاً)</option><option>المجموعة الثانية (38 مركزاً)</option></select>
         <div class="exp">
           <button onclick="window.print()">🖨 طباعة</button>
           <button onclick="window.print()">📄 PDF</button>
           <button id="dImg">🖼 حفظ التقرير كصورة</button>
-          <button id="dWa">📲 واتساب لمدير المبلّغ</button>
+          <button id="dWa">📲 إرسال الصورة عبر واتساب</button>
         </div>
       </div>
     </div>
@@ -345,11 +352,33 @@ tr.total td{font-weight:bold;background:#f3f6fa}
           <button onclick="window.print()">🖨 طباعة</button>
           <button onclick="window.print()">📄 PDF</button>
           <button id="aImg">🖼 حفظ التقرير كصورة</button>
-          <button id="aWa">📲 واتساب لمدير المبلّغ</button>
+          <button id="aWa">📲 إرسال الصورة عبر واتساب</button>
         </div>
       </div>
     </div>
     <div class="card report-frame" id="aBody"></div>
+  </div>
+
+  <!-- التقرير الأسبوعي (القائمة ب) -->
+  <div class="screen" id="s-weekly">
+    <div class="no-print">
+      <button class="back3d" data-go="reports">← رجوع للتقارير</button>
+      <div class="card">
+        <label for="wFrom">من تاريخ</label>
+        <input id="wFrom" type="date">
+        <label for="wTo">إلى تاريخ</label>
+        <input id="wTo" type="date">
+        <label for="wGroup">المجموعة</label>
+        <select id="wGroup"><option value="">الكل</option><option>المجموعة الأولى (18 مركزاً)</option><option>المجموعة الثانية (38 مركزاً)</option></select>
+        <div class="exp">
+          <button onclick="window.print()">🖨 طباعة</button>
+          <button onclick="window.print()">📄 PDF</button>
+          <button id="wImg">🖼 حفظ التقرير كصورة</button>
+          <button id="wWa">📲 إرسال الصورة عبر واتساب</button>
+        </div>
+      </div>
+    </div>
+    <div class="card report-frame" id="wBody"></div>
   </div>
 
   <!-- أرقام المديرين -->
@@ -426,7 +455,9 @@ const LOCS = {
 const UNITS = { "أم القرى": ["وحدة جنوب","وحدة وسط","وحدة شمال"] };
 const FACS = { "أم القرى": { "وحدة جنوب": ["مركز أم القرى الصحي"] } };
 const DEF = { state:"ولاية الجزيرة", loc:"أم القرى", unit:"وحدة جنوب", fac:"مركز أم القرى الصحي" };
-const DISEASES = ["ملاريا","حمى الضنك","الكوليرا","التيفويد","أخرى"];
+const LIST_A = ["الكوليرا (الإسهال المائي الحاد)","الحميات النزفية","حمى الضنك","الحمى الصفراء","الحصبة","شلل الأطفال","الطاعون البشري","التهاب السحايا الوبائي","الفيروس الكبدي","أمراض أخرى"];
+const LIST_B = ["الملاريا","حمى التيفوئيد","البلهارسيا","الليشمانيا","الدرن","التهاب الكبد الفيروسي","السعال الديكي","الالتهابات التنفسية الحادة","أمراض أخرى"];
+const DISEASES = LIST_A;
 const MONTHS = ["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
 
 /* ===== الحالة ===== */
@@ -490,6 +521,7 @@ function go(v) {
   if (v === "stats") renderStats();
   if (v === "struct") { tier = "ministry"; sel = {}; renderStruct(); }
   if (v === "daily") { if (!$("dDate").value) $("dDate").value = ymd(new Date()); renderDaily(); }
+  if (v === "weekly") { if (!$("wTo").value) { const d = new Date(); $("wTo").value = ymd(d); d.setDate(d.getDate() - 6); $("wFrom").value = ymd(d); } renderWeekly(); }
   if (v === "annual") { fillYears(); renderAnnual(); }
   if (v === "contacts") renderContacts();
   if (v === "users") renderUsers();
@@ -518,32 +550,30 @@ function scopedUnits() {
 function renderStruct() {
   const box = $("structBox");
   if (RANK[role] < 2) { box.innerHTML = '<div class="empty">هذه الصفحة للإدارات فقط</div>'; $("crumb").textContent = ""; return; }
-  document.querySelectorAll(".tier").forEach(b => b.classList.toggle("on", b.dataset.tier === tier));
+  const top = ["locs", "units", "centers"].includes(tier) ? "states" : tier;
+  document.querySelectorAll(".tier").forEach(b => b.classList.toggle("on", b.dataset.tier === top));
   $("crumb").textContent = [sel.state, sel.loc, sel.unit].filter(Boolean).join(" ← ");
+  if (tier === "ministry") { box.innerHTML = ministryCard(); return; }
   const pending = '<div class="empty">بانتظار اعتماد الوزارة</div>';
-
-  if (tier === "ministry") {
-    box.innerHTML = `<h3>وزارة الصحة الاتحادية</h3>` +
-      ["0969695656"].map(p => `<a class="btn btn3d b-blue" href="tel:${p}">📞 ${p}</a>`).join("");
-    return;
-  }
-
+  const hint = t => `<div class="empty">${t}</div>`;
   let h = "", items = [];
   if (tier === "states") {
     h = "<h3>الولايات</h3>";
     items = scopeStates().map(s => ({ l: s, c: "b-yellow", a: () => { sel = { state: s }; tier = "locs"; renderStruct(); } }));
   } else if (tier === "locs") {
+    if (!sel.state) { box.innerHTML = hint("اختر الولاية"); return; }
     h = "<h3>المحليات</h3>";
     items = scopeLocs().map(x => ({ l: x.l, c: "b-blue", a: () => { sel = { state: x.s, loc: x.l }; tier = "units"; renderStruct(); } }));
   } else if (tier === "units") {
+    if (!sel.loc) { box.innerHTML = hint("اختر المحلية"); return; }
     h = "<h3>الوحدات الإدارية</h3>";
     items = scopedUnits().map(x => ({ l: x.u, c: "b-teal", a: () => { sel = { state: x.s, loc: x.loc, unit: x.u }; tier = "centers"; renderStruct(); } }));
   } else {
+    if (!sel.unit) { box.innerHTML = hint("اختر الوحدة الإدارية"); return; }
     h = "<h3>المراكز الصحية والمعامل</h3>";
-    items = scopedUnits().filter(x => !sel.unit || x.u === sel.unit)
+    items = scopedUnits().filter(x => x.u === sel.unit)
       .flatMap(x => (FACS[x.loc] && FACS[x.loc][x.u] || []).map(f => ({ l: f, c: "b-green", a: () => openNew({ state: x.s, loc: x.loc, unit: x.u, facility: f }) })));
   }
-
   box.innerHTML = h + (items.length
     ? `<div class="grid">${items.map((it, i) => `<button class="btn btn3d ${it.c}" data-i="${i}">${esc(it.l)}</button>`).join("")}</div>`
     : pending);
@@ -584,9 +614,20 @@ function fillNew(pre) {
   NEW.set(pre.state || (me && me.state) || DEF.state, pre.loc || (me && me.locality) || DEF.loc, pre.unit || (me && me.unit));
   $("facility").value = pre.facility || (me && me.facility) || "";
   $("date").value = ymd(new Date());
+  fillDiseases();
 }
 function openNew(pre) { pendingPre = pre; go("new"); }
-$("disease").addEventListener("change", () => $("otherWrap").classList.toggle("hidden", $("disease").value !== "أخرى"));
+function toggleDisease() {
+  const v = $("disease").value;
+  $("otherWrap").classList.toggle("hidden", v !== "أمراض أخرى" && v !== "أخرى");
+  $("hepWrap").classList.toggle("hidden", v !== "الفيروس الكبدي");
+}
+function fillDiseases() {
+  $("disease").innerHTML = opts($("rList").value === "B" ? LIST_B : LIST_A);
+  toggleDisease();
+}
+$("disease").addEventListener("change", toggleDisease);
+$("rList").addEventListener("change", fillDiseases);
 
 /* إرسال رسالة تنبيه إلى جهة معينة (لا تُوقف حفظ البلاغ إن فشلت) */
 async function notify(extra, title) {
@@ -603,15 +644,17 @@ $("saveBtn").addEventListener("click", async () => {
   if (!me) return alert("سجّل الدخول أولاً");
   const no = $("empNo").value.trim();
   let dz = $("disease").value;
-  if (dz === "أخرى") dz = $("otherDisease").value.trim();
+  if (dz === "أخرى" || dz === "أمراض أخرى") dz = $("otherDisease").value.trim();
   const fac = $("facility").value.trim();
   if (!no) return alert("أدخل الرقم الوظيفي");
   if (!dz) return alert("أدخل اسم المرض");
   if (!fac) return alert("اكتب أو اختر اسم المركز أو المعمل");
+  if (!$("rGroup").value) return alert("اختر المجموعة (18 أو 38 مركزاً)");
   $("saveBtn").disabled = true;
   try {
     await db.collection("reports").add({
       owner: me.uid, by: me.name || "", reporterPhone: me.phone || "",
+      list: $("rList").value, group: $("rGroup").value, hepType: dz === "الفيروس الكبدي" ? $("hepType").value : "",
       state: $("state").value, locality: $("locality").value, unit: $("unit").value || "",
       fType: $("fType").value, facility: fac,
       director: $("director").value.trim(), labStaff: $("labStaff").value.trim(), labInfo: $("labInfo").value.trim(),
@@ -635,15 +678,15 @@ $("saveBtn").addEventListener("click", async () => {
 /* ===== السجل ===== */
 $("search").addEventListener("input", renderList);
 function recHtml(r) {
-  return `<div class="rec">
-    <div><strong>${esc(r.name || "بدون اسم")}</strong> <span class="muted">(${esc(r.no)})</span></div>
-    <div class="muted">النوع: ${esc(r.sex || "—")} · تاريخ الدخول: ${esc(r.enterDate || "—")} · تاريخ الشعور: ${esc(r.feelDate || "—")}</div>
+  return `<div class="btn3d-box" style="display:block">
+    <div><strong>${esc(r.name || "بدون اسم")}</strong> <span class="muted">(${esc(r.no)})</span> · <span class="muted">${esc(r.sex || "—")} · دخول: ${esc(r.enterDate || "—")} · شعور: ${esc(r.feelDate || "—")}</span></div>
     ${r.patientPhone ? `<div class="muted">هاتف المريض: ${esc(r.patientPhone)}</div>` : ""}
     <div class="muted">الولاية: ${esc(r.state)} · المحلية: ${esc(r.locality)}</div>
     <div class="muted">الوحدة: ${esc(r.unit || "—")} · ${esc(r.fType || "المنشأة")}: ${esc(r.facility || "—")}</div>
     <div class="muted">مدير المركز أو المساعد الطبي: ${esc(r.director || "—")}</div>
     ${r.labStaff ? `<div class="muted">كادر المعمل: ${esc(r.labStaff)} ${esc(r.labInfo || "")}</div>` : ""}
-    <div class="muted">المرض: ${esc(r.disease)} · الحالة: ${esc(r.status)} · التاريخ: ${esc(r.date)}</div>
+    <div class="muted">القائمة: ${(r.list || "A") === "B" ? "ب (أسبوعية)" : "أ (فورية ويومية)"} · المجموعة: ${esc(r.group || "—")}</div>
+    <div class="muted">المرض: ${esc(r.disease)}${r.hepType ? " (" + esc(r.hepType) + ")" : ""} · الحالة: ${esc(r.status)} · التاريخ: ${esc(r.date)}</div>
     ${r.symptoms ? `<div class="muted">الأعراض: ${esc(r.symptoms)}</div>` : ""}
   </div>`;
 }
@@ -718,16 +761,18 @@ const diseaseKeys = list => [...new Set([...DISEASES, ...list.map(r => r.disease
 
 /* ===== التقرير الفوري واليومي ===== */
 $("dDate").addEventListener("change", renderDaily);
+$("dGroup").addEventListener("change", renderDaily);
 function renderDaily() {
   const d = $("dDate").value || ymd(new Date());
-  const list = reports.filter(r => r.date === d);
+  const grp = $("dGroup").value;
+  const list = reports.filter(r => r.date === d && (r.list || "A") === "A" && (!grp || r.group === grp));
   const cnt = (g, st) => g.filter(r => r.status === st).length;
   const rows = diseaseKeys(list).map(k => {
     const g = list.filter(r => r.disease === k);
     return [k, g.length, cnt(g, "مشتبه به"), cnt(g, "مؤكد"), cnt(g, "تحت العلاج"), cnt(g, "متعافٍ")];
   }).filter(r => r[1] > 0 || DISEASES.includes(r[0]));
   const tot = ["الإجمالي", list.length, cnt(list, "مشتبه به"), cnt(list, "مؤكد"), cnt(list, "تحت العلاج"), cnt(list, "متعافٍ")];
-  $("dBody").innerHTML = reportHead("التقرير الفوري واليومي") +
+  $("dBody").innerHTML = reportHead("التقرير الفوري واليومي" + ($("dGroup").value ? " - " + $("dGroup").value : "")) +
     `<h3 style="margin-top:12px">التاريخ: ${esc(d)}</h3>` +
     (list.length ? "" : '<div class="muted">لا توجد حالات مسجلة في هذا التاريخ (صفر حالات).</div>') +
     table(["المرض", "العدد", "مشتبه به", "مؤكد", "تحت العلاج", "متعافٍ"], rows, tot);
@@ -764,10 +809,63 @@ function renderAnnual() {
 async function captureAsImage(elId, name) {
   if (typeof html2canvas === "undefined") { alert("تعذّر تحميل مكتبة الصورة، تأكد من الإنترنت"); return; }
   const canvas = await html2canvas($(elId), { backgroundColor: "#ffffff", scale: 2 });
+  const a = document.createElement("a");
+  a.href = canvas.toDataURL("image/png");
+  a.download = name + ".png";
+  a.click();
+}
+$("dImg").addEventListener("click", () => captureAsImage("dBody", "daily-report"));
+$("aImg").addEventListener("click", () => captureAsImage("aBody", "annual-report"));
+/* الزر يرسل إلى رقم المبلّغ نفسه (الرقم المسجل في حسابه) */
+
+/* ===== أرقام إضافية للوزارة ===== */
+const extraMin = () => JSON.parse(localStorage.getItem("minExtra") || "[]");
+function addMinNumber() {
+  const n = normPhone(prompt("اكتب الرقم الإضافي للوزارة"));
+  if (!n) return;
+  const a = extraMin(); a.push(n);
+  localStorage.setItem("minExtra", JSON.stringify(a));
+  renderContacts(); renderStruct();
+}
+function ministryCard() {
+  const nums = ["0969695656", ...extraMin()];
+  return `<div class="btn3d-box ministry-box" style="display:block">
+    <strong>وزارة الصحة الاتحادية</strong>
+    ${nums.map(n => `<a class="btn btn3d b-orange" href="tel:${esc(n)}">📞 ${esc(n)}</a>`).join("")}
+    <button class="btn btn3d b-blue" onclick="addMinNumber()">➕ إضافة رقم إضافي للوزارة</button>
+  </div>`;
+}
+
+/* ===== التقرير الأسبوعي (القائمة ب) ===== */
+function renderWeekly() {
+  const from = $("wFrom").value, to = $("wTo").value, grp = $("wGroup").value;
+  const list = reports.filter(r => r.list === "B" && (!from || r.date >= from) && (!to || r.date <= to) && (!grp || r.group === grp));
+  const cnt = (g, st) => g.filter(r => r.status === st).length;
+  const keys = [...new Set([...LIST_B, ...list.map(r => r.disease)])];
+  const rows = keys.map(k => {
+    const g = list.filter(r => r.disease === k);
+    return [k, g.length, cnt(g, "مشتبه به"), cnt(g, "مؤكد"), cnt(g, "تحت العلاج"), cnt(g, "متعافٍ")];
+  }).filter(r => r[1] > 0 || LIST_B.includes(r[0]));
+  const tot = ["الإجمالي", list.length, cnt(list, "مشتبه به"), cnt(list, "مؤكد"), cnt(list, "تحت العلاج"), cnt(list, "متعافٍ")];
+  $("wBody").innerHTML = reportHead("التقرير الأسبوعي - القائمة (ب)" + (grp ? " - " + grp : "")) +
+    `<h3 style="margin-top:12px">الفترة: ${esc(from || "—")} إلى ${esc(to || "—")}</h3>` +
+    (list.length ? "" : '<div class="muted">لا توجد حالات في هذه الفترة (صفر حالات).</div>') +
+    table(["المرض", "العدد", "مشتبه به", "مؤكد", "تحت العلاج", "متعافٍ"], rows, tot);
+}
+["wFrom", "wTo", "wGroup"].forEach(id => $(id).addEventListener("change", renderWeekly));
+$("wImg").addEventListener("click", () => captureAsImage("wBody", "weekly-report"));
+$("wWa").addEventListener("click", () => shareReportImage("wBody", "weekly-report", "التقرير الأسبوعي"));
+$("dWa").addEventListener("click", () => shareReportImage("dBody", "daily-report", "التقرير الفوري واليومي"));
+$("aWa").addEventListener("click", () => shareReportImage("aBody", "annual-report", "التقرير السنوي"));
+
+/* مشاركة الصورة فعلياً (واتساب وغيره) مع بديل التحميل */
+async function shareReportImage(elId, name, text) {
+  if (typeof html2canvas === "undefined") { alert("تعذّر تحميل مكتبة الصورة، تأكد من الإنترنت"); return; }
+  const canvas = await html2canvas($(elId), { backgroundColor: "#ffffff", scale: 2 });
   const blob = await new Promise(res => canvas.toBlob(res, "image/png"));
   const file = new File([blob], name + ".png", { type: "image/png" });
   if (navigator.canShare && navigator.canShare({ files: [file] })) {
-    try { await navigator.share({ files: [file], title: name }); return; }
+    try { await navigator.share({ files: [file], title: name, text: text }); return; }
     catch (e) { if (e && e.name === "AbortError") return; }
   }
   const a = document.createElement("a");
@@ -776,11 +874,6 @@ async function captureAsImage(elId, name) {
   a.click();
   alert("تم حفظ الصورة في التنزيلات. افتح واتساب وأرفقها من هناك.");
 }
-$("dImg").addEventListener("click", () => captureAsImage("dBody", "daily-report"));
-$("aImg").addEventListener("click", () => captureAsImage("aBody", "annual-report"));
-/* الزر يرسل إلى رقم المبلّغ نفسه (الرقم المسجل في حسابه) */
-$("dWa").addEventListener("click", () => waTo((me && me.phone) || ADMIN_PHONES[0], "التقرير الفوري واليومي - " + (headParts().join(" - ") || "")));
-$("aWa").addEventListener("click", () => waTo((me && me.phone) || ADMIN_PHONES[0], "التقرير السنوي - " + (headParts().join(" - ") || "")));
 
 /* ===== أرقام المديرين: بالتدرج حسب النطاق ===== */
 const CT_TIERS = [["states", "🗺️ الولايات"], ["locs", "🏘️ المحليات"], ["units", "🏥 الوحدات"], ["centers", "🩺 المراكز"]];
@@ -803,7 +896,7 @@ function renderContacts() {
   $("contactsCard").innerHTML = `
     <h3>دليل أرقام المدراء</h3>
     <div class="grid">${CT_TIERS.map(([k, l]) => `<button class="btn btn3d ${cTier === k ? "b-yellow" : "b-blue"}" data-ct="${k}">${l}</button>`).join("")}</div>
-    ${contactCard("وزارة الصحة الاتحادية")}
+    ${ministryCard()}
     ${names.map(contactCard).join("") || '<div class="empty">لا توجد جهات في نطاقك</div>'}`;
 }
 $("contactsCard").addEventListener("click", e => {
@@ -821,7 +914,7 @@ async function renderUsers() {
     if (role === "locality") list = list.filter(u => u.locality === me.locality);
     if (role === "state") list = list.filter(u => u.state === me.state);
     box.innerHTML = list.length ? list.map(u => `
-      <div class="btn3d-box">
+      <div class="btn3d-box user-box">
         <strong>${esc(u.name || "—")}</strong> <span class="muted">${esc(u.phone || "")}</span> · ${esc(RNAME[u.role] || u.role || "—")}
         <div class="user-line">${esc(u.state || "—")} – محلية ${esc(u.locality || "—")} – ${esc(u.unit || "—")} – ${esc(u.facility || "—")}</div>
       </div>`).join("") : '<div class="empty">لا يوجد مستخدمون</div>';
@@ -941,6 +1034,7 @@ $("visits").textContent = visits;
 NEW.set(DEF.state, DEF.loc, DEF.unit);
 REG.set(DEF.state, DEF.loc, DEF.unit);
 $("dDate").value = ymd(new Date());
+fillDiseases();
 applyRole("entry");
 </script>
 </body>

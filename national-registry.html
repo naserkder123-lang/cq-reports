@@ -2,39 +2,39 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>السجل القومي - وزارة الصحة</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;padding:15px;font-family:Tahoma,Arial,sans-serif;background:linear-gradient(145deg,#071c38,#123c65,#071a30);color:#fff}
 .container{max-width:1000px;margin:auto}
-.header{text-align:center;padding:23px 10px;border:1px solid #5797c8;border-radius:20px;background:linear-gradient(145deg,#164d7d,#082746);box-shadow:0 9px 0 #03172c}
-.header h2{margin:8px 0}
+.header{text-align:center;padding:20px 10px;border:1px solid #5797c8;border-radius:20px;background:linear-gradient(145deg,#164d7d,#082746);box-shadow:0 9px 0 #03172c}
 .header p{color:#bde6ff;margin:5px}
-.heading{text-align:center;margin:25px 0 15px;color:#8fe4ff}
+.header h2{margin:8px 0}
+.heading{text-align:center;margin:22px 0 4px;color:#8fe4ff}
+.hint{text-align:center;color:#ffe066;font-size:13px;margin-bottom:12px}
 .cards{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
-.card{padding:17px 8px;text-align:center;border-radius:15px;background:linear-gradient(145deg,#21618e,#0b3157);border:1px solid #5ba9d8;box-shadow:0 6px 0 #041b32}
-.card strong{display:block;font-size:27px;color:#7ce7ff;margin-top:8px}
+.card{padding:16px 8px;text-align:center;border-radius:15px;background:linear-gradient(145deg,#21618e,#0b3157);border:1px solid #5ba9d8;box-shadow:0 6px 0 #041b32}
+.card strong{display:block;font-size:26px;color:#7ce7ff;margin-top:6px}
 .card span{font-size:12px;color:#e0f4ff}
-.section{margin-top:27px;padding:15px;background:linear-gradient(145deg,#123d65,#082441);border:1px solid #3979a8;border-radius:17px;box-shadow:0 7px 0 #03172b}
-.section h3{color:#8de4ff;text-align:center;margin-top:5px}
+.section{margin-top:22px;padding:14px;background:linear-gradient(145deg,#123d65,#082441);border:1px solid #3979a8;border-radius:17px;box-shadow:0 7px 0 #03172b}
+.section h3{color:#8de4ff;text-align:center;margin-top:4px}
 .buttons{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
-button{border:1px solid #71c9ed;border-radius:11px;padding:13px 7px;background:linear-gradient(145deg,#2382b5,#105078);color:#fff;font-weight:bold;font-size:14px;box-shadow:0 4px 0 #06243c;cursor:pointer;font-family:inherit}
+button{border:1px solid #71c9ed;border-radius:11px;padding:12px 6px;background:linear-gradient(145deg,#2382b5,#105078);color:#fff;font-weight:bold;font-size:14px;box-shadow:0 4px 0 #06243c;cursor:pointer;font-family:inherit}
 button:active{transform:translateY(3px)}
 button.active{background:linear-gradient(145deg,#16a78e,#08705e)}
-table{width:100%;border-collapse:separate;border-spacing:0 7px;font-size:12px}
-th{background:#17628d;padding:12px 6px}
-td{background:#17466b;padding:12px 6px;text-align:center}
-.detail{display:none;margin-top:15px;padding:15px;background:linear-gradient(145deg,#205e83,#0b2e50);border-radius:13px;border:1px solid #6ac8e9}
+table{width:100%;border-collapse:separate;border-spacing:0 6px;font-size:12px}
+th{background:#17628d;padding:10px 6px}
+td{background:#17466b;padding:10px 6px;text-align:center}
+.detail{display:none;margin-top:14px;padding:14px;background:linear-gradient(145deg,#205e83,#0b2e50);border-radius:13px;border:1px solid #6ac8e9}
 .detail h3{text-align:center;color:#8ff1ff}
 .msg{text-align:center;color:#b8dff5;font-size:13px;padding:10px}
-.footer{text-align:center;color:#a9cce4;font-size:12px;margin:25px 0}
+.footer{text-align:center;color:#a9cce4;font-size:12px;margin:22px 0}
 @media(min-width:650px){.cards{grid-template-columns:repeat(4,1fr)}.buttons{grid-template-columns:repeat(3,1fr)}}
 </style>
 </head>
 <body>
 <div class="container">
-
 <div class="header">
   <p>جمهورية السودان</p>
   <h2>وزارة الصحة</h2>
@@ -42,6 +42,8 @@ td{background:#17466b;padding:12px 6px;text-align:center}
 </div>
 
 <h3 class="heading">📊 لوحة القيادة القومية</h3>
+<div class="hint" id="hintText">اسحب الشاشة للأسفل لتحديث الأرقام</div>
+
 <div class="cards">
   <div class="card"><span>إجمالي الحالات</span><strong id="cTotal">0</strong></div>
   <div class="card"><span>الحالات المؤكدة</span><strong id="cConf">0</strong></div>
@@ -56,17 +58,7 @@ td{background:#17466b;padding:12px 6px;text-align:center}
 </div>
 
 <div class="section">
-  <h3>📋 بيانات الولاية المحددة</h3>
-  <div id="detail" class="detail">
-    <h3 id="stateName"></h3>
-    <table>
-      <tr><th>المؤشر</th><th>العدد</th></tr>
-      <tr><td>إجمالي الحالات</td><td id="sTotal">0</td></tr>
-      <tr><td>المشتبه بها</td><td id="sSusp">0</td></tr>
-      <tr><td>المؤكدة</td><td id="sConf">0</td></tr>
-      <tr><td>الوفيات</td><td id="sDeath">0</td></tr>
-    </table>
-  </div>
+  <div id="detail" class="detail"></div>
   <p id="empty" class="msg">لم يتم اختيار ولاية بعد</p>
 </div>
 
@@ -91,10 +83,11 @@ const db = firebase.firestore();
 
 const STATES = ["ولاية الخرطوم","ولاية الجزيرة","ولاية النيل الأبيض","ولاية النيل الأزرق","ولاية سنار","ولاية القضارف","ولاية كسلا","ولاية البحر الأحمر","ولاية نهر النيل","الولاية الشمالية","ولاية شمال كردفان","ولاية جنوب كردفان","ولاية غرب كردفان","ولاية شمال دارفور","ولاية جنوب دارفور","ولاية شرق دارفور","ولاية غرب دارفور","ولاية وسط دارفور"];
 const ALLOWED = ["sysadmin", "ministry"];
+const ADMIN_PHONE = "0121346248";
 const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let byState = {};
 
-/* جمع الحالات من البلاغات الفعلية */
 function aggregate(reports) {
   byState = {};
   STATES.forEach(s => byState[s] = { total: 0, susp: 0, conf: 0, death: 0 });
@@ -111,13 +104,14 @@ function aggregate(reports) {
   $("cTotal").textContent = t; $("cConf").textContent = c; $("cDeath").textContent = d; $("cStates").textContent = n;
 }
 
-/* عرض أزرار الولايات */
-STATES.forEach(s => {
-  const b = document.createElement("button");
-  b.textContent = "📍 " + s.replace("ولاية ", "");
-  b.onclick = () => showState(s, b);
-  $("states").appendChild(b);
-});
+function buildStates() {
+  STATES.forEach(s => {
+    const b = document.createElement("button");
+    b.textContent = "📍 " + s.replace("ولاية ", "");
+    b.onclick = () => showState(s, b);
+    $("states").appendChild(b);
+  });
+}
 
 function showState(s, btn) {
   document.querySelectorAll("#states button").forEach(x => x.classList.remove("active"));
@@ -125,26 +119,48 @@ function showState(s, btn) {
   const v = byState[s];
   $("empty").style.display = "none";
   $("detail").style.display = "block";
-  $("stateName").textContent = s;
-  $("sTotal").textContent = v.total;
-  $("sSusp").textContent = v.susp;
-  $("sConf").textContent = v.conf;
-  $("sDeath").textContent = v.death;
+  $("detail").innerHTML = `<h3>${esc(s)}</h3>
+    <table>
+      <tr><th>المؤشر</th><th>العدد</th></tr>
+      <tr><td>إجمالي الحالات</td><td>${v.total}</td></tr>
+      <tr><td>المشتبه بها</td><td>${v.susp}</td></tr>
+      <tr><td>المؤكدة</td><td>${v.conf}</td></tr>
+      <tr><td>الوفيات</td><td>${v.death}</td></tr>
+    </table>`;
 }
 
-/* التحقق من الصلاحية ثم تحميل البلاغات */
+async function load() {
+  $("hintText").textContent = "جارٍ تحديث الأرقام...";
+  try {
+    const snap = await db.collection("reports").get();
+    aggregate(snap.docs.map(d => d.data()));
+    $("hintText").textContent = "تم التحديث. اسحب الشاشة للأسفل لتحديثها مرة أخرى";
+  } catch (e) {
+    $("hintText").textContent = "تعذّر التحديث، تحقق من الاتصال";
+  }
+}
+
+/* السحب للأسفل من أعلى الصفحة يعيد تحميل البيانات من قاعدة البيانات */
+let startY = 0;
+document.addEventListener("touchstart", e => { startY = window.scrollY === 0 ? e.touches[0].clientY : 0; }, { passive: true });
+document.addEventListener("touchend", e => {
+  const moved = startY ? e.changedTouches[0].clientY - startY : 0;
+  startY = 0;
+  if (moved > 80) load();
+}, { passive: true });
+
 auth.onAuthStateChanged(async user => {
   if (!user) { $("empty").textContent = "يجب تسجيل الدخول أولاً"; return; }
   try {
     const snap = await db.collection("users").doc(user.uid).get();
     const role = snap.exists ? snap.data().role : "";
     const phone = snap.exists ? String(snap.data().phone || "").replace(/\D/g, "") : "";
-    const isAdmin = ALLOWED.includes(role) || phone === "0121346248" || phone === "0969695656";
+    const isAdmin = ALLOWED.includes(role) || phone === ADMIN_PHONE || phone === "0969695656";
     if (!isAdmin) { $("empty").textContent = "هذه الصفحة للوزارة فقط"; return; }
-    const rs = await db.collection("reports").get();
-    aggregate(rs.docs.map(d => d.data()));
+    buildStates();
+    load();
   } catch (e) {
-    $("empty").textContent = "تعذّر تحميل البيانات، تحقق من الاتصال";
+    $("empty").textContent = "تعذّر التحقق من الصلاحية";
   }
 });
 </script>
