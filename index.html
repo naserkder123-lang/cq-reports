@@ -121,6 +121,7 @@ tr.total td{font-weight:bold;background:#f3f6fa}
 .pager{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:10px}
 .pager button{min-width:90px}
 button:disabled{opacity:.5}
+.btn.b-ministry{background:linear-gradient(#ff9f4a,#c85a0c)!important;box-shadow:0 5px 0 #7a3806!important;color:#fff}
 </style>
 </head>
 <body>
@@ -191,7 +192,7 @@ button:disabled{opacity:.5}
     <div class="grid">
       <button class="btn b-red full" data-go="new">🚨 بلاغ جديد</button>
       <button class="btn b-blue" data-go="list">📋 السجل</button>
-      <button class="btn b-yellow" data-min="locality" data-go="struct">🗺️ الهيكل الإداري وأرقام المدراء</button>
+      <button class="btn b-yellow" data-min="locality" data-go="struct">🗺️ الهيكل الإداري وأرقام المدراء - وضعهم الراهن</button>
       <button class="btn b-green" data-go="stats">📊 الإحصائيات</button>
       <button class="btn b-gray" data-go="reports">📤 التقارير</button>
       <a class="btn b-green full" data-min="ministry" href="national-registry.html" style="display:block;text-align:center;text-decoration:none">🗂️ السجل القومي للولايات</a>
@@ -311,7 +312,7 @@ button:disabled{opacity:.5}
     <button class="back3d" data-go="home">← رجوع للقائمة</button>
     <div class="card">
       <div class="grid">
-        <button class="btn btn3d b-orange tier full" data-tier="ministry">🏛️ الوزارة</button>
+        <button class="btn b-ministry tier full" data-tier="ministry">🏛️ الوزارة</button>
         <button class="btn btn3d b-yellow tier full" data-tier="states">🗺️ الولايات</button>
       </div>
       <div class="crumb" id="crumb"></div>
