@@ -194,7 +194,6 @@ button:disabled{opacity:.5}
       <button class="btn b-yellow" data-min="locality" data-go="struct">🗺️ الهيكل الإداري وأرقام المدراء</button>
       <button class="btn b-green" data-go="stats">📊 الإحصائيات</button>
       <button class="btn b-gray" data-go="reports">📤 التقارير</button>
-      <button class="btn b-yellow full" data-go="contacts">📞 دليل أرقام المدراء</button>
       <a class="btn b-green full" data-min="ministry" href="national-registry.html" style="display:block;text-align:center;text-decoration:none">🗂️ السجل القومي للولايات</a>
       <button class="btn b-blue full" data-min="locality" data-go="users">👥 المستخدمون والصلاحيات</button>
     </div>
@@ -600,15 +599,15 @@ function renderStruct() {
   let h = "", items = [];
   if (tier === "states") {
     h = "<h3>اختر ولايتك</h3><div class='muted' style='font-size:11px'>" + ADMIN_META.status + "</div>";
-    items = scopeStates().map(s => ({ l: s, c: "b-yellow", a: () => { sel = { state: s }; tier = "locs"; renderStruct(); } }));
+    items = scopeStates().map(s => ({ l: s, c: "b-yellow", a: () => dirPop(s, "states") }));
   } else if (tier === "locs") {
     if (!sel.state) { box.innerHTML = hint("اختر الولاية"); return; }
     h = "<h3>اختر محليتك</h3>";
-    items = scopeLocs().map(x => ({ l: x.l, c: "b-blue", a: () => { sel = { state: x.s, loc: x.l }; tier = "units"; renderStruct(); } }));
+    items = scopeLocs().map(x => ({ l: x.l, c: "b-blue", a: () => dirPop(x.l, "locs", x.s) }));
   } else if (tier === "units") {
     if (!sel.loc) { box.innerHTML = hint("اختر المحلية"); return; }
     h = "<h3>اختر وحدتك</h3>";
-    items = scopedUnits().map(x => ({ l: x.u, c: "b-teal", a: () => { sel = { state: x.s, loc: x.loc, unit: x.u }; tier = "centers"; renderStruct(); } }));
+    items = scopedUnits().map(x => ({ l: x.u, c: "b-teal", a: () => dirPop(x.u, "units", x.s, x.loc) }));
   } else {
     if (!sel.unit) { box.innerHTML = hint("اختر الوحدة الإدارية"); return; }
     const cs = scopedUnits().filter(x => x.u === sel.unit)
@@ -895,7 +894,7 @@ function addMinNumber() {
   renderContacts(); renderStruct();
 }
 function ministryCard() {
-  const nums = ["0969695656", ...extraMin()];
+  const nums = extraMin();
   return `<div class="btn3d-box ministry-box" style="display:block">
     <strong>وزارة الصحة الاتحادية</strong>
     ${nums.map(n => `<a class="btn btn3d b-orange" href="tel:${esc(n)}">📞 ${esc(n)}</a>`).join("")}
@@ -1014,10 +1013,10 @@ function listBtns(items, lvl, color) {
   return `<div class="grid3">${items.map(it => `<button class="btn btn3d ${color}" data-pk="${esc(it.k)}" data-plvl="${lvl}" data-ps="${esc(it.s || "")}" data-pl="${esc(it.l || "")}">${esc(it.k)}</button>`).join("")}</div>`;
 }
 function applyDrill(ds) {
-  if (ds.lvl === "locs") dSel = { state: ds.v };
-  else if (ds.lvl === "units") dSel = { state: ds.s, loc: ds.v };
-  else dSel = { state: ds.s, loc: ds.l, unit: ds.v };
-  dTier = ds.lvl;
+  if (ds.lvl === "locs") sel = { state: ds.v };
+  else if (ds.lvl === "units") sel = { state: ds.s, loc: ds.v };
+  else sel = { state: ds.s, loc: ds.l, unit: ds.v };
+  tier = ds.lvl;
 }
 function dirPop(key, lvl, s, l) {
   const drill = lvl === "states" ? `<button class="btn btn3d b-blue full" data-drill="1" data-lvl="locs" data-v="${esc(key)}">📂 عرض محلياتها</button>`
@@ -1061,7 +1060,7 @@ function openPop(title, body) {
   pop.style.display = "flex";
   pop.onclick = e => {
     if (e.target === pop) { closePop(); return; }
-    const dr = e.target.closest("[data-drill]"); if (dr) { closePop(); applyDrill(dr.dataset); renderContacts(); return; }
+    const dr = e.target.closest("[data-drill]"); if (dr) { closePop(); applyDrill(dr.dataset); renderStruct(); return; }
     const v = e.target.closest("[data-pview]");
     if (v) { $("popPanel").innerHTML = contactRow(v.dataset.pview); return; }
     if (e.target.closest("[data-pdir]")) { const c = window.__popCtx; gotoDirectory(c.s, c.loc, c.u); }
