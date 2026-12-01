@@ -1109,6 +1109,7 @@ function dirPop(key, lvl, s, l) {
     <button class="btn btn3d b-blue" data-pnum="1">📞 الأرقام</button>
     <button class="btn btn3d b-green" data-pstat="ent">📋 الوضع الراهن</button>
   </div><div id="popPanel"></div>` + drill);
+  $("popPanel").innerHTML = entStatus(window.__ent);
 }
 function renderContacts() {
   const isMin = role === "ministry" || role === "sysadmin";
@@ -1148,6 +1149,8 @@ function openPop(title, body) {
     if (e.target === pop) { closePop(); return; }
     const dr = e.target.closest("[data-drill]"); if (dr) { closePop(); applyDrill(dr.dataset); renderStruct(); return; }
     if (e.target.closest("[data-pnum]")) { $("popPanel").innerHTML = contactRow(window.__ent.key); return; }
+    const pc = e.target.closest("[data-pnumc]");
+    if (pc) { const c = window.__popCtx; $("popPanel").innerHTML = contactRow(c.f + (pc.dataset.pnumc === "director" ? " - مدير المركز" : " - مدير المعمل")); return; }
     const ps = e.target.closest("[data-pstat]");
     if (ps) {
       if (ps.dataset.pstat === "ent") $("popPanel").innerHTML = entStatus(window.__ent);
@@ -1166,15 +1169,20 @@ function gotoDirectory(state, loc, unit) {
 function openDirectorPop(c) {
   window.__popCtx = c;
   openPop(c.f + " - مدير المركز", `<div class="grid">
+    <button class="btn btn3d b-blue" data-pnumc="director">📞 الأرقام</button>
+    <button class="btn btn3d b-green" data-pstat="director">📋 الوضع الراهن</button>
     <button class="btn btn3d b-blue" data-pview="${esc(c.f + " - الطبيب")}">🩺 الطبيب</button>
     <button class="btn btn3d b-blue" data-pview="${esc(c.f + " - المساعد الطبي")}">🧑‍⚕️ المساعد الطبي</button>
-    <button class="btn btn3d b-green full" data-pstat="director">📋 الوضع الراهن</button>
   </div><div id="popPanel"></div>`);
+  $("popPanel").innerHTML = statusForm(c.s, c.loc, c.u, c.f, "مدير المركز");
 }
 function openLabPop(c) {
   window.__popCtx = c;
-  openPop(c.f + " - مدير المعمل", `<div id="popPanel">${contactRow(c.f + " - مدير المعمل", r => r.facility === c.f && r.fType === "معمل")}</div>
-    <button class="btn btn3d b-green" data-pstat="lab">📋 الوضع الراهن</button>`);
+  openPop(c.f + " - مدير المعمل", `<div class="grid">
+    <button class="btn btn3d b-blue" data-pnumc="lab">📞 الأرقام</button>
+    <button class="btn btn3d b-green" data-pstat="lab">📋 الوضع الراهن</button>
+  </div><div id="popPanel"></div>`);
+  $("popPanel").innerHTML = statusForm(c.s, c.loc, c.u, c.f, "مدير المعمل");
 }
 
 /* ===== المستخدمون والصلاحيات ===== */
