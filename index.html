@@ -966,7 +966,7 @@ function ministryCard() {
   const nums = extraMin();
   return `<div class="btn3d-box ministry-box" style="display:block">
     <strong>وزارة الصحة الاتحادية</strong>
-    ${nums.map(n => `<a class="btn btn3d b-orange" href="tel:${esc(n)}">📞 ${esc(n)}</a>`).join("")}
+    ${nums.map(n => `<button class="btn btn3d b-orange" onclick="callConfirm('${esc(n)}')">📞 ${esc(n)}</button>`).join("")}
     <button class="btn btn3d b-blue" onclick="addMinNumber()">➕ إضافة رقم إضافي للوزارة</button>
   </div>`;
 }
@@ -1038,6 +1038,9 @@ function epiEntityHtml(pred) {
     ${dl.length ? dl.map(([k, n]) => `<div class="row"><span>${esc(k)}</span><strong>${n}</strong></div>`).join("") : '<div class="muted">لا توجد حالات في آخر 7 أيام</div>'}
   </div>`;
 }
+function callConfirm(n) {
+  if (confirm("هل تريد الاتصال بالرقم " + n + "؟")) location.href = "tel:" + n;
+}
 function toggleLast(id) {
   const box = document.getElementById(id);
   if (box.dataset.done !== "1") {
@@ -1050,7 +1053,7 @@ function contactRow(key, pred) {
   const p = CONTACTS[key] || [];
   const nums = p.length ? p : [""];
   const btns = nums.map(n => n
-    ? `<a class="btn btn3d b-blue" href="tel:${esc(n)}">📞 ${esc(n)}</a><a class="btn btn3d b-green" href="${waLink(n)}" target="_blank" rel="noopener">💬 واتساب</a>`
+    ? `<button class="btn btn3d b-blue" onclick="callConfirm('${esc(n)}')">📞 ${esc(n)}</button><a class="btn btn3d b-green" href="${waLink(n)}" target="_blank" rel="noopener">💬 واتساب</a>`
     : `<button class="btn btn3d b-ghost" disabled>📞 ${FALLBACK}</button>`).join("");
   const id = "rp" + Math.random().toString(36).slice(2, 9);
   window.__pred = window.__pred || {};
@@ -1087,11 +1090,25 @@ function applyDrill(ds) {
   else sel = { state: ds.s, loc: ds.l, unit: ds.v };
   tier = ds.lvl;
 }
+function statusForm(state, loc, unit, fac, dept) {
+  const row = (lbl, v) => `<label>${lbl}</label><input value="${esc(v || "—")}" readonly>`;
+  const pred = fac ? (r => r.facility === fac) : unit ? (r => r.unit === unit) : loc ? (r => r.locality === loc) : (r => r.state === state);
+  return `<div class="card" style="margin:0 0 8px">${row("الولاية", state)}${row("المحلية", loc)}${row("الوحدة الإدارية", unit)}${row("المركز الصحي أو المعمل", fac)}${dept ? row("القسم", dept) : ""}</div>` + epiEntityHtml(pred);
+}
+function entStatus(x) {
+  if (x.lvl === "states") return statusForm(x.key, "", "", "", "");
+  if (x.lvl === "locs") return statusForm(x.s, x.key, "", "", "");
+  return statusForm(x.s, x.l, x.key, "", "");
+}
 function dirPop(key, lvl, s, l) {
+  window.__ent = { key, lvl, s, l };
   const drill = lvl === "states" ? `<button class="btn btn3d b-blue full" data-drill="1" data-lvl="locs" data-v="${esc(key)}">📂 عرض محلياتها</button>`
     : lvl === "locs" ? `<button class="btn btn3d b-blue full" data-drill="1" data-lvl="units" data-s="${esc(s)}" data-v="${esc(key)}">📂 عرض وحداتها</button>`
     : lvl === "units" ? `<button class="btn btn3d b-blue full" data-drill="1" data-lvl="centers" data-s="${esc(s)}" data-l="${esc(l)}" data-v="${esc(key)}">📂 عرض مراكزها</button>` : "";
-  openPop(key, contactRow(key, predFor(lvl, key)) + drill + '<div id="popPanel"></div>');
+  openPop(key, `<div class="grid">
+    <button class="btn btn3d b-blue" data-pnum="1">📞 الأرقام</button>
+    <button class="btn btn3d b-green" data-pstat="ent">📋 الوضع الراهن</button>
+  </div><div id="popPanel"></div>` + drill);
 }
 function renderContacts() {
   const isMin = role === "ministry" || role === "sysadmin";
@@ -1130,9 +1147,15 @@ function openPop(title, body) {
   pop.onclick = e => {
     if (e.target === pop) { closePop(); return; }
     const dr = e.target.closest("[data-drill]"); if (dr) { closePop(); applyDrill(dr.dataset); renderStruct(); return; }
+    if (e.target.closest("[data-pnum]")) { $("popPanel").innerHTML = contactRow(window.__ent.key); return; }
+    const ps = e.target.closest("[data-pstat]");
+    if (ps) {
+      if (ps.dataset.pstat === "ent") $("popPanel").innerHTML = entStatus(window.__ent);
+      else { const c = window.__popCtx; $("popPanel").innerHTML = statusForm(c.s, c.loc, c.u, c.f, ps.dataset.pstat === "director" ? "مدير المركز" : "مدير المعمل"); }
+      return;
+    }
     const v = e.target.closest("[data-pview]");
     if (v) { $("popPanel").innerHTML = contactRow(v.dataset.pview); return; }
-    if (e.target.closest("[data-pdir]")) { const c = window.__popCtx; gotoDirectory(c.s, c.loc, c.u); }
   };
 }
 function closePop() { const p = $("popup"); if (p) p.style.display = "none"; }
@@ -1145,13 +1168,13 @@ function openDirectorPop(c) {
   openPop(c.f + " - مدير المركز", `<div class="grid">
     <button class="btn btn3d b-blue" data-pview="${esc(c.f + " - الطبيب")}">🩺 الطبيب</button>
     <button class="btn btn3d b-blue" data-pview="${esc(c.f + " - المساعد الطبي")}">🧑‍⚕️ المساعد الطبي</button>
-    <button class="btn btn3d b-yellow full" data-pdir="1">📖 دليل أرقام المدراء</button>
+    <button class="btn btn3d b-green full" data-pstat="director">📋 الوضع الراهن</button>
   </div><div id="popPanel"></div>`);
 }
 function openLabPop(c) {
   window.__popCtx = c;
   openPop(c.f + " - مدير المعمل", `<div id="popPanel">${contactRow(c.f + " - مدير المعمل", r => r.facility === c.f && r.fType === "معمل")}</div>
-    <button class="btn btn3d b-yellow" data-pdir="1">📖 دليل أرقام المدراء</button>`);
+    <button class="btn btn3d b-green" data-pstat="lab">📋 الوضع الراهن</button>`);
 }
 
 /* ===== المستخدمون والصلاحيات ===== */
