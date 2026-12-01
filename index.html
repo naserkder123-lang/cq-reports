@@ -328,6 +328,9 @@ button:disabled{opacity:.5}
       <p class="muted">التقارير تُفتح داخل التطبيق، ومن زر الطباعة تختار «حفظ كـ PDF».</p>
       <button class="btn b-red" data-go="daily">🚨 فورية ويومية (القائمة أ)</button>
       <button class="btn b-blue" data-go="weekly">📅 أسبوعية (القائمة ب)</button>
+      <button class="btn b-teal" data-per="q1">🗓️ ربع سنوية</button>
+      <button class="btn b-orange" data-per="h1">📘 نصف سنوية</button>
+      <button class="btn b-purple" data-per="m9">📗 ثلاثة أرباع السنة</button>
       <button class="btn b-green" data-go="annual">🏆 سنوية</button>
     </div>
   </div>
@@ -368,6 +371,26 @@ button:disabled{opacity:.5}
       </div>
     </div>
     <div class="card report-frame" id="aBody"></div>
+  </div>
+
+  <!-- التقارير الدورية: ربع وثلاثة أرباع ونصف سنوية -->
+  <div class="screen" id="s-periodic">
+    <div class="no-print">
+      <button class="back3d" data-go="reports">← رجوع للتقارير</button>
+      <div class="card">
+        <label for="pYear">السنة</label>
+        <select id="pYear"></select>
+        <label for="pPeriod">الفترة</label>
+        <select id="pPeriod"><option value="q1">الربع الأول (يناير - مارس)</option><option value="q2">الربع الثاني (أبريل - يونيو)</option><option value="q3">الربع الثالث (يوليو - سبتمبر)</option><option value="q4">الربع الرابع (أكتوبر - ديسمبر)</option><option value="h1">النصف الأول (يناير - يونيو)</option><option value="h2">النصف الثاني (يوليو - ديسمبر)</option><option value="m9">ثلاثة أرباع السنة (يناير - سبتمبر)</option></select>
+        <div class="exp">
+          <button onclick="window.print()">🖨 طباعة</button>
+          <button onclick="window.print()">📄 PDF</button>
+          <button id="pImg">🖼 حفظ التقرير كصورة</button>
+          <button id="pWa">📲 إرسال الصورة عبر واتساب</button>
+        </div>
+      </div>
+    </div>
+    <div class="card report-frame" id="pBody"></div>
   </div>
 
   <!-- التقرير الأسبوعي (القائمة ب) -->
@@ -562,6 +585,7 @@ function go(v) {
   if (v === "stats") renderStats();
   if (v === "struct") { tier = "ministry"; sel = {}; renderStruct(); }
   if (v === "daily") { if (!$("dDate").value) $("dDate").value = ymd(new Date()); renderDaily(); }
+  if (v === "periodic") { fillYearsP(); renderPeriodic(); }
   if (v === "weekly") { if (!$("wTo").value) { const d = new Date(); $("wTo").value = ymd(d); d.setDate(d.getDate() - 6); $("wFrom").value = ymd(d); } renderWeekly(); }
   if (v === "annual") { fillYears(); renderAnnual(); }
   if (v === "contacts") { dSel = dSel || {}; renderContacts(); }
@@ -869,8 +893,52 @@ function renderAnnual() {
     `<div style="display:flex;align-items:flex-end;gap:2px;margin-top:10px;padding:6px;border:1px solid #d9e0e8;border-radius:10px">${bars}</div>` +
     `<div class="muted" style="font-size:11px;text-align:center">توزيع الحالات حسب الأشهر (1 = يناير)</div>` +
     section("A", LIST_A, "القائمة (أ) - فورية ويومية") +
-    section("B", LIST_B, "القائمة (ب) - أسبوعية");
+    section("B", LIST_B, "القائمة (ب) - أسبوعية") +
+    ministryStateTable(all);
 }
+
+/* ===== التقارير الدورية: ربع وثلاثة أرباع ونصف سنوية ===== */
+const PERIODS = {
+  q1: ["الربع الأول", 0, 2], q2: ["الربع الثاني", 3, 5], q3: ["الربع الثالث", 6, 8], q4: ["الربع الرابع", 9, 11],
+  h1: ["النصف الأول", 0, 5], h2: ["النصف الثاني", 6, 11], m9: ["ثلاثة أرباع السنة", 0, 8]
+};
+function fillYearsP() {
+  const y = new Date().getFullYear();
+  $("pYear").innerHTML = [0, 1, 2, 3].map(i => `<option value="${y - i}">${y - i}</option>`).join("");
+}
+function periodSection(list, ids, title) {
+  const keys = [...new Set([...ids, ...list.map(r => r.disease)])];
+  const cnt = (g, st) => g.filter(r => r.status === st).length;
+  const rows = keys.map(k => { const g = list.filter(r => r.disease === k); return [k, g.length, cnt(g, "مشتبه به"), cnt(g, "مؤكد"), cnt(g, "تحت العلاج"), cnt(g, "متعافٍ")]; })
+    .filter(r => r[1] > 0 || ids.includes(r[0]));
+  const tot = ["الإجمالي", list.length, cnt(list, "مشتبه به"), cnt(list, "مؤكد"), cnt(list, "تحت العلاج"), cnt(list, "متعافٍ")];
+  return `<h3 style="margin-top:12px">${esc(title)}</h3>` + table(["المرض", "العدد", "مشتبه به", "مؤكد", "تحت العلاج", "متعافٍ"], rows, tot);
+}
+function renderPeriodic() {
+  const y = $("pYear").value || new Date().getFullYear();
+  const pk = $("pPeriod").value || "q1";
+  const [name, m1, m2] = PERIODS[pk];
+  const from = y + "-" + String(m1 + 1).padStart(2, "0") + "-01";
+  const to = y + "-" + String(m2 + 1).padStart(2, "0") + "-" + String(new Date(y, m2 + 1, 0).getDate()).padStart(2, "0");
+  const list = reports.filter(r => r.date && r.date >= from && r.date <= to);
+  $("pBody").innerHTML = reportHead("التقرير " + name + " " + y) +
+    `<h3 style="margin-top:12px">الفترة: ${esc(from)} إلى ${esc(to)}</h3>` +
+    (list.length ? "" : '<div class="muted">لا توجد حالات في هذه الفترة (صفر حالات).</div>') +
+    periodSection(list.filter(r => (r.list || "A") === "A"), LIST_A, "القائمة (أ) - فورية ويومية") +
+    periodSection(list.filter(r => (r.list || "A") === "B"), LIST_B, "القائمة (ب) - أسبوعية");
+}
+function ministryStateTable(all) {
+  if (!(role === "ministry" || role === "sysadmin")) return "";
+  const dead = g => g.filter(r => r.status === "متوفى" || r.status === "وفاة").length;
+  const rows = Object.keys(LOCS).map(st => { const g = all.filter(r => r.state === st); return [st.replace("ولاية ", ""), g.length, g.filter(r => r.status === "مؤكد").length, dead(g)]; });
+  return `<h3 style="margin-top:12px">للوزارة فقط: توزيع الحالات حسب الولايات</h3>` +
+    table(["الولاية", "الحالات", "مؤكدة", "وفيات"], rows, ["الإجمالي", all.length, all.filter(r => r.status === "مؤكد").length, dead(all)]);
+}
+$("pYear").addEventListener("change", renderPeriodic);
+$("pPeriod").addEventListener("change", renderPeriodic);
+document.querySelectorAll("[data-per]").forEach(b => b.addEventListener("click", () => { $("pPeriod").value = b.dataset.per; go("periodic"); }));
+$("pImg").addEventListener("click", () => captureAsImage("pBody", "periodic-report"));
+$("pWa").addEventListener("click", () => shareReportImage("pBody", "periodic-report", "التقرير الدوري"));
 
 /* ===== حفظ كصورة وواتساب ===== */
 async function captureAsImage(elId, name) {
