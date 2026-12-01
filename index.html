@@ -118,6 +118,9 @@ tr.total td{font-weight:bold;background:#f3f6fa}
 .popclose button{min-height:0;padding:4px 12px;margin:0;box-shadow:none}
 .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .grid3 .btn{min-height:44px;font-size:12px;padding:8px 4px;margin-top:0;line-height:1.4}
+.pager{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:10px}
+.pager button{min-width:90px}
+button:disabled{opacity:.5}
 </style>
 </head>
 <body>
@@ -695,7 +698,7 @@ $("saveBtn").addEventListener("click", async () => {
 });
 
 /* ===== السجل ===== */
-$("search").addEventListener("input", renderList);
+$("search").addEventListener("input", () => { recPage = 0; renderList(); });
 function recHtml(r) {
   return `<div class="btn3d-box" style="display:block">
     <div><strong>${esc(r.name || "بدون اسم")}</strong> <span class="muted">(${esc(r.no)})</span> · <span class="muted">${esc(r.sex || "—")} · دخول: ${esc(r.enterDate || "—")} · شعور: ${esc(r.feelDate || "—")}</span></div>
@@ -709,12 +712,22 @@ function recHtml(r) {
     ${r.symptoms ? `<div class="muted">الأعراض: ${esc(r.symptoms)}</div>` : ""}
   </div>`;
 }
+let recPage = 0;
+const REC_PER = 5;
 function renderList() {
   const q = $("search").value.trim();
   const list = reports.filter(r => !q || String(r.no || "").includes(q) ||
     String(r.name || "").includes(q) || String(r.facility || "").includes(q));
-  $("recList").innerHTML = list.length ? list.map(recHtml).join("") : '<div class="empty">لا توجد بلاغات</div>';
+  const pages = Math.max(1, Math.ceil(list.length / REC_PER));
+  recPage = Math.min(recPage, pages - 1);
+  const slice = list.slice(recPage * REC_PER, recPage * REC_PER + REC_PER);
+  $("recList").innerHTML = (slice.length ? slice.map(recHtml).join("") : '<div class="empty">لا توجد بلاغات</div>') +
+    (list.length > REC_PER ? `<div class="pager"><button data-pg="-1" ${recPage === 0 ? "disabled" : ""}>السابق</button><span class="muted">صفحة ${recPage + 1} من ${pages}</span><button data-pg="1" ${recPage >= pages - 1 ? "disabled" : ""}>التالي</button></div>` : "");
 }
+$("recList").addEventListener("click", e => {
+  const b = e.target.closest("[data-pg]"); if (!b) return;
+  recPage += +b.dataset.pg; renderList();
+});
 
 /* ===== الإحصائيات ===== */
 function renderStats() {
@@ -805,23 +818,31 @@ function fillYears() {
 }
 function renderAnnual() {
   const y = $("aYear").value || new Date().getFullYear();
-  const list = reports.filter(r => r.date && r.date.startsWith(y + "-"));
-  const rows = diseaseKeys(list).map(k => {
-    const row = [k]; let t = 0;
-    for (let m = 1; m <= 12; m++) {
-      const c = list.filter(r => r.disease === k && +r.date.slice(5, 7) === m).length;
-      row.push(c); t += c;
-    }
-    row.push(t);
-    return row;
-  }).filter(r => r[13] > 0 || DISEASES.includes(r[0]));
-  const tot = ["الإجمالي"];
-  for (let m = 1; m <= 12; m++) tot.push(list.filter(r => +r.date.slice(5, 7) === m).length);
-  tot.push(list.length);
+  const all = reports.filter(r => r.date && r.date.startsWith(y + "-"));
+  const tot = list => { const arr = []; for (let m = 1; m <= 12; m++) arr.push(list.filter(r => +r.date.slice(5, 7) === m).length); return arr; };
+  const sum = arr => arr.reduce((x, z) => x + z, 0);
+  const cnt = (g, st) => g.filter(r => r.status === st).length;
+  const deaths = all.filter(r => r.status === "متوفى" || r.status === "وفاة").length;
+  const monthly = tot(all);
+  const maxM = Math.max(1, ...monthly);
+  const bars = monthly.map((v, i) => `<div title="${MONTHS[i]}: ${v}" style="flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:56px"><div style="width:70%;height:${Math.round(v / maxM * 44)}px;min-height:${v ? 2 : 0}px;background:#1560c7;border-radius:3px 3px 0 0"></div><span style="font-size:8px">${i + 1}</span></div>`).join("");
+  const card = (l, v) => `<div class="rec" style="text-align:center;margin:0;padding:6px"><div class="muted" style="font-size:11px">${l}</div><strong>${v}</strong></div>`;
+  const section = (code, ids, title) => {
+    const list = all.filter(r => (r.list || "A") === code);
+    const keys = [...new Set([...ids, ...list.map(r => r.disease)])];
+    const rows = keys.map(k => { const m = tot(list.filter(r => r.disease === k)); return [k, ...m, sum(m)]; })
+      .filter(r => r[13] > 0 || ids.includes(r[0]));
+    const mt = tot(list);
+    return `<h3 style="margin-top:12px">${esc(title)}</h3>` + table(["المرض", ...MONTHS, "الإجمالي"], rows, ["الإجمالي", ...mt, sum(mt)]);
+  };
   $("aBody").innerHTML = reportHead("التقرير السنوي") +
     `<h3 style="margin-top:12px">عام ${esc(y)}</h3>` +
-    (list.length ? "" : '<div class="muted">لا توجد بيانات لهذا العام.</div>') +
-    table(["المرض", ...MONTHS, "الإجمالي"], rows, tot);
+    (all.length ? "" : '<div class="muted">لا توجد بيانات لهذا العام.</div>') +
+    `<div class="grid" style="gap:6px">${card("إجمالي الحالات", all.length)}${card("مؤكدة", cnt(all, "مؤكد"))}${card("الوفيات", deaths)}${card("الملاريا (القائمة ب)", all.filter(r => r.disease === "الملاريا").length)}</div>` +
+    `<div style="display:flex;align-items:flex-end;gap:2px;margin-top:10px;padding:6px;border:1px solid #d9e0e8;border-radius:10px">${bars}</div>` +
+    `<div class="muted" style="font-size:11px;text-align:center">توزيع الحالات حسب الأشهر (1 = يناير)</div>` +
+    section("A", LIST_A, "القائمة (أ) - فورية ويومية") +
+    section("B", LIST_B, "القائمة (ب) - أسبوعية");
 }
 
 /* ===== حفظ كصورة وواتساب ===== */
@@ -898,8 +919,8 @@ async function shareReportImage(elId, name, text) {
 let dTier = "ministry", dSel = {};
 const waLink = n => "https://wa.me/249" + String(n).replace(/^0/, "");
 function ministryPlain() {
-  const nums = ["0969695656", ...extraMin()];
-  return `<div class="btn3d-box ministry-box" style="display:block"><strong>وزارة الصحة الاتحادية</strong>${nums.map(n => `<div style="font-size:17px;font-weight:bold;color:#a04a0c;margin-top:6px">${esc(n)}</div>`).join("")}</div>`;
+  const nums = extraMin();
+  return `<div class="btn3d-box ministry-box" style="display:block"><strong>وزارة الصحة الاتحادية</strong>${nums.length ? nums.map(n => `<div style="font-size:17px;font-weight:bold;color:#a04a0c;margin-top:6px">${esc(n)}</div>`).join("") : '<div class="muted">لا توجد أرقام إضافية مسجلة</div>'}</div>`;
 }
 function epiEntityHtml(pred) {
   const addDays = n => { const d = new Date(); d.setDate(d.getDate() + n); return ymd(d); };
@@ -952,7 +973,8 @@ function dLocs() {
 }
 function dUnits() {
   return dLocs().filter(x => !dSel.loc || x.l === dSel.loc)
-    .flatMap(x => (UNITS[x.l] || []).map(u => ({ s: x.s, loc: x.l, u })));
+    .flatMap(x => (UNITS[x.l] || []).map(u => ({ s: x.s, loc: x.l, u })))
+    .filter(x => role !== "unit" || x.u === (me || DEF).unit);
 }
 function predFor(lvl, key) {
   if (lvl === "states") return r => r.state === key;
@@ -977,9 +999,17 @@ function dirPop(key, lvl, s, l) {
   openPop(key, contactRow(key, predFor(lvl, key)) + drill + '<div id="popPanel"></div>');
 }
 function renderContacts() {
+  const isMin = role === "ministry" || role === "sysadmin";
+  if (!isMin && dTier === "ministry") dTier = "states";
+  if (role === "center") {
+    const f = (me && me.facility) || "";
+    $("contactsCard").innerHTML = `<h3>دليل أرقام المدراء</h3>` + contactRow(f, r => r.facility === f) +
+      contactRow(f + " - الطبيب") + contactRow(f + " - المساعد الطبي");
+    return;
+  }
   const hint = t => `<div class="empty">${t}</div>`;
   const top = `<div class="grid">
-    <button class="btn btn3d b-orange full ${dTier === "ministry" ? "on" : ""}" data-dt="ministry">🏛️ الوزارة</button>
+    ${isMin ? `<button class="btn btn3d b-orange full ${dTier === "ministry" ? "on" : ""}" data-dt="ministry">🏛️ الوزارة</button>` : ""}
     <button class="btn btn3d b-yellow full ${dTier !== "ministry" ? "on" : ""}" data-dt="states">🗺️ الولايات</button>
   </div>`;
   let title = "", body = "";
@@ -1030,6 +1060,21 @@ function openLabPop(c) {
 }
 
 /* ===== المستخدمون والصلاحيات ===== */
+let usersAll = [], uPage = 0;
+const U_PER = 5;
+function drawUsers() {
+  const box = $("usersBox");
+  if (!usersAll.length) { box.innerHTML = '<div class="empty">لا يوجد مستخدمون</div>'; return; }
+  const pages = Math.max(1, Math.ceil(usersAll.length / U_PER));
+  uPage = Math.min(uPage, pages - 1);
+  const slice = usersAll.slice(uPage * U_PER, uPage * U_PER + U_PER);
+  box.innerHTML = slice.map(u => `
+      <div class="btn3d-box user-box" style="display:block">
+        <strong>${esc(u.name || "—")}</strong> <span class="muted">${esc(u.phone || "")}</span> · ${esc(RNAME[u.role] || u.role || "—")}
+        <div class="user-line">${esc(u.state || "—")} – محلية ${esc(u.locality || "—")} – ${esc(u.unit || "—")} – ${esc(u.facility || "—")}</div>
+      </div>`).join("") +
+    (usersAll.length > U_PER ? `<div class="pager"><button data-pg="-1" ${uPage === 0 ? "disabled" : ""}>السابق</button><span class="muted">صفحة ${uPage + 1} من ${pages}</span><button data-pg="1" ${uPage >= pages - 1 ? "disabled" : ""}>التالي</button></div>` : "");
+}
 async function renderUsers() {
   const box = $("usersBox");
   box.innerHTML = '<div class="muted">جارٍ التحميل...</div>';
@@ -1038,15 +1083,15 @@ async function renderUsers() {
     let list = snap.docs.map(d => ({ uid: d.id, ...d.data() }));
     if (role === "locality") list = list.filter(u => u.locality === me.locality);
     if (role === "state") list = list.filter(u => u.state === me.state);
-    box.innerHTML = list.length ? list.map(u => `
-      <div class="btn3d-box user-box">
-        <strong>${esc(u.name || "—")}</strong> <span class="muted">${esc(u.phone || "")}</span> · ${esc(RNAME[u.role] || u.role || "—")}
-        <div class="user-line">${esc(u.state || "—")} – محلية ${esc(u.locality || "—")} – ${esc(u.unit || "—")} – ${esc(u.facility || "—")}</div>
-      </div>`).join("") : '<div class="empty">لا يوجد مستخدمون</div>';
+    usersAll = list; uPage = 0; drawUsers();
   } catch (e) {
     box.innerHTML = '<div class="empty">تعذّر تحميل المستخدمين، تحقق من الصلاحيات</div>';
   }
 }
+$("usersBox").addEventListener("click", e => {
+  const b = e.target.closest("[data-pg]"); if (!b) return;
+  uPage += +b.dataset.pg; drawUsers();
+});
 
 /* ===== الدخول والتسجيل ===== */
 function showReg(on) { $("loginBox").classList.toggle("hidden", on); $("regBox").classList.toggle("hidden", !on); }
