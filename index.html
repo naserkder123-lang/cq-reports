@@ -129,6 +129,12 @@ button:disabled{opacity:.5}
 .adm-card b{display:block;font-size:14px;margin-top:4px}
 .adm-card small{color:var(--muted);font-size:11px}
 .adm-card:active{transform:translateY(2px)}
+.btn.b-dash{background:linear-gradient(145deg,#21618e,#0b3157);border:1px solid #5ba9d8;box-shadow:0 5px 0 #041b32,0 8px 12px rgba(0,0,0,.25);color:#fff}
+.adm-card{background:linear-gradient(#5aa9ff,#1560c7);border:none;color:#fff;box-shadow:0 5px 0 #0b3a7a,0 8px 12px rgba(0,0,0,.25);text-shadow:0 1px 2px rgba(0,0,0,.3)}
+.adm-card b{color:#fff}
+.adm-card small{color:#dfefff}
+.grid .btn{min-height:52px}
+.back-home{display:inline-block;margin:0 0 10px;padding:9px 16px;border-radius:12px;background:linear-gradient(#5aa9ff,#1560c7);color:#fff;text-decoration:none;font-weight:bold;font-size:14px;box-shadow:0 5px 0 #0b3a7a}
 </style>
 </head>
 <body>
@@ -199,6 +205,10 @@ button:disabled{opacity:.5}
     <div class="grid">
       <button class="btn b-red full" data-go="new">🚨 بلاغ جديد</button>
       <button class="btn b-blue" data-go="list">📋 السجل</button>
+      <button class="btn b-green" data-go="stats">📊 الإحصائيات</button>
+      <button class="btn b-gray" data-go="reports">📤 التقارير</button>
+      <a class="btn b-dash" data-min="ministry" href="national-registry.html">🗂️ السجل القومي للولايات</a>
+      <button class="btn b-blue full" data-min="locality" data-go="users">👥 المستخدمون والصلاحيات</button>
       <div class="full adm-sec" data-min="locality">
         <div class="adm-title">الإدارة والبيانات المؤسسية</div>
         <div class="adm-grid">
@@ -206,10 +216,6 @@ button:disabled{opacity:.5}
           <button class="adm-card" data-go="officials">👥<b>دليل المسؤولين</b><small>الأسماء والأرقام والحالة</small></button>
         </div>
       </div>
-      <button class="btn b-green" data-go="stats">📊 الإحصائيات</button>
-      <button class="btn b-gray" data-go="reports">📤 التقارير</button>
-      <a class="btn b-green full" data-min="ministry" href="national-registry.html" style="display:block;text-align:center;text-decoration:none">🗂️ السجل القومي للولايات</a>
-      <button class="btn b-blue full" data-min="locality" data-go="users">👥 المستخدمون والصلاحيات</button>
     </div>
 
     <div class="card">
