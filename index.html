@@ -204,7 +204,8 @@ button:disabled{opacity:.5}
   <!-- الشاشة الرئيسية -->
   <div class="screen on" id="s-home">
     <div class="grid">
-      <button class="btn b-red full" data-go="new">🚨 بلاغ جديد</button>
+      <button class="btn b-red full" data-nomin="ministry" data-go="new">🚨 بلاغ جديد</button>
+      <button class="btn b-teal full" data-min="ministry" data-go="incoming">📥 البلاغات الواردة</button>
       <button class="btn b-blue" data-go="list">📋 السجل</button>
       <button class="btn b-green" data-go="stats">📊 الإحصائيات</button>
       <button class="btn b-gray" data-go="reports">📤 التقارير</button>
@@ -391,6 +392,16 @@ button:disabled{opacity:.5}
       </div>
     </div>
     <div class="card report-frame" id="aBody"></div>
+  </div>
+
+  <!-- البلاغات الواردة (للاطلاع فقط) -->
+  <div class="screen" id="s-incoming">
+    <button class="back3d" data-go="home">← رجوع للقائمة</button>
+    <div class="card">
+      <h3>البلاغات الواردة</h3>
+      <div class="muted">للاطلاع فقط. تأكيد الاستلام لا يغيّر البلاغ الأصلي.</div>
+      <div id="incBody"></div>
+    </div>
   </div>
 
   <!-- دليل المسؤولين -->
@@ -613,6 +624,7 @@ function applyRole(r) {
   document.querySelectorAll("[data-role-btn]").forEach(b => b.classList.toggle("on", b.dataset.roleBtn === r));
   renderHeader();
   $("bellBtn").classList.toggle("hidden", !me || !msgQuery());
+  document.querySelectorAll("[data-nomin]").forEach(el => el.classList.toggle("hidden", el.dataset.nomin === r));
 }
 document.querySelectorAll("[data-role-btn]").forEach(b => b.addEventListener("click", () => {
   applyRole(b.dataset.roleBtn); go("home");
@@ -633,6 +645,7 @@ function go(v) {
   if (v === "users") renderUsers();
   if (v === "msgs") renderMsgs();
   if (v === "officials") loadOfficials();
+  if (v === "incoming") renderIncoming();
   window.scrollTo(0, 0);
 }
 document.querySelectorAll("[data-go]").forEach(b => b.addEventListener("click", () => go(b.dataset.go)));
@@ -794,6 +807,7 @@ $("saveBtn").addEventListener("click", async () => {
 $("search").addEventListener("input", () => { recPage = 0; renderList(); });
 function recHtml(r) {
   return `<div class="btn3d-box" style="display:block">
+    ${r.received ? `<div class="muted">✅ تم الاستلام: ${esc(r.received.byName || "")} · ${esc(r.received.date || "")}</div>` : ""}
     <div><strong>${esc(r.name || "بدون اسم")}</strong> <span class="muted">(${esc(r.no)})</span> · <span class="muted">${esc(r.sex || "—")} · دخول: ${esc(r.enterDate || "—")} · شعور: ${esc(r.feelDate || "—")}</span></div>
     ${r.patientPhone ? `<div class="muted">هاتف المريض: ${esc(r.patientPhone)}</div>` : ""}
     <div class="muted">الولاية: ${esc(r.state)} · المحلية: ${esc(r.locality)}</div>
@@ -1401,11 +1415,38 @@ async function enter(uid) {
   go("home");
 }
 
+let receipts = {};
+async function loadReceipts() {
+  try {
+    const q = canManageOfficials() ? db.collection("receipts") : db.collection("receipts").where("reporter", "==", me.uid);
+    const snap = await q.get();
+    receipts = {};
+    snap.docs.forEach(d => { receipts[d.data().reportId] = { id: d.id, ...d.data() }; });
+  } catch (e) { receipts = {}; }
+}
+function attachReceipts() { reports.forEach(r => { r.received = receipts[r.id] || null; }); }
+function renderIncoming() {
+  $("incBody").innerHTML = reports.length ? reports.map(r => recHtml(r) +
+    (r.received ? "" : `<button class="btn btn3d b-green" data-rcv="${esc(r.id)}">✅ تم الاستلام</button>`)).join("")
+    : '<div class="empty">لا توجد بلاغات واردة</div>';
+}
+$("incBody").addEventListener("click", async e => {
+  const b = e.target.closest("[data-rcv]"); if (!b) return;
+  const r = reports.find(x => x.id === b.dataset.rcv); if (!r) return;
+  if (!confirm("تأكيد استلام هذا البلاغ؟")) return;
+  try {
+    await db.collection("receipts").add({ reportId: r.id, reporter: r.owner, byUid: me.uid, byName: me.name || "", date: ymd(new Date()), created: Date.now() });
+    await loadReceipts(); attachReceipts(); renderIncoming();
+  } catch (err) { alert("تعذّر تسجيل الاستلام، تحقق من الصلاحيات والإنترنت"); }
+});
+
 async function loadReports() {
+  await loadReceipts();
   try {
     const q = RANK[role] >= 2 ? db.collection("reports") : db.collection("reports").where("owner", "==", me.uid);
     const snap = await q.get();
     reports = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.created || 0) - (a.created || 0));
+    attachReceipts();
   } catch (e) { reports = []; }
 }
 
