@@ -206,11 +206,11 @@ button:disabled{opacity:.5}
     <div class="grid">
       <button class="btn b-red full" data-nomin="ministry" data-go="new">🚨 بلاغ جديد</button>
       <button class="btn b-teal full" data-min="ministry" data-go="incoming">📥 البلاغات الواردة</button>
-      <button class="btn b-blue" data-go="list">📋 السجل</button>
+      <button class="btn b-blue" data-go="manage">🗂️ إدارة البلاغات</button>
       <button class="btn b-green" data-go="stats">📊 الإحصائيات</button>
-      <button class="btn b-gray" data-go="reports">📤 التقارير</button>
-      <a class="btn b-dash" data-min="ministry" href="national-registry.html">🗂️ السجل القومي للولايات</a>
       <button class="btn b-blue full" data-min="locality" data-go="users">👥 المستخدمون والصلاحيات</button>
+      <a class="btn b-dash" data-min="ministry" href="national-registry.html">🗂️ السجل القومي للولايات</a>
+      <button class="btn b-gray" data-go="reports">📤 التقارير</button>
       <div class="full adm-sec" data-min="locality">
         <div class="adm-title">الإدارة والبيانات المؤسسية</div>
         <div class="adm-grid">
@@ -293,7 +293,7 @@ button:disabled{opacity:.5}
       <label for="date">تاريخ التشخيص</label>
       <input id="date" type="date">
       <label for="status">الحالة</label>
-      <select id="status"><option>مشتبه به</option><option>مؤكد</option><option>تحت العلاج</option><option>متعافٍ</option></select>
+      <select id="status"><option>مشتبه به</option><option>مؤكد</option><option>تحت العلاج</option><option>متعافٍ</option><option>متوفى</option></select>
       <label for="symptoms">الأعراض</label>
       <textarea id="symptoms"></textarea>
       <button class="btn b-red" id="saveBtn">حفظ البلاغ</button>
@@ -392,6 +392,18 @@ button:disabled{opacity:.5}
       </div>
     </div>
     <div class="card report-frame" id="aBody"></div>
+  </div>
+
+  <!-- إدارة البلاغات: الواردة والأرشيف -->
+  <div class="screen" id="s-manage">
+    <button class="back3d" data-go="home">← رجوع للقائمة</button>
+    <div class="card">
+      <h3>إدارة البلاغات</h3>
+      <div class="grid" id="manageGrid">
+        <button class="btn b-teal" data-min="ministry" data-go="incoming">📥 الواردة</button>
+        <button class="btn b-blue" data-go="list">🗃️ الأرشيف</button>
+      </div>
+    </div>
   </div>
 
   <!-- البلاغات الواردة (للاطلاع فقط) -->
@@ -616,6 +628,15 @@ function msgQuery() {
 }
 
 /* ===== الأدوار ===== */
+function fixGrid(g) {
+  if (!g) return;
+  const items = [...g.children].filter(el => !el.classList.contains("hidden"));
+  items.forEach(el => el.style.gridColumn = "");
+  let half = [];
+  const flush = () => { if (half.length % 2 === 1) half[half.length - 1].style.gridColumn = "span 2"; half = []; };
+  items.forEach(el => { if (el.classList.contains("full")) { flush(); } else { half.push(el); } });
+  flush();
+}
 function applyRole(r) {
   role = r;
   document.body.dataset.role = r;
@@ -624,6 +645,7 @@ function applyRole(r) {
   document.querySelectorAll("[data-role-btn]").forEach(b => b.classList.toggle("on", b.dataset.roleBtn === r));
   renderHeader();
   $("bellBtn").classList.toggle("hidden", !me || !msgQuery());
+  fixGrid(document.querySelector("#s-home .grid"));
   document.querySelectorAll("[data-nomin]").forEach(el => el.classList.toggle("hidden", el.dataset.nomin === r));
 }
 document.querySelectorAll("[data-role-btn]").forEach(b => b.addEventListener("click", () => {
@@ -646,6 +668,7 @@ function go(v) {
   if (v === "msgs") renderMsgs();
   if (v === "officials") loadOfficials();
   if (v === "incoming") renderIncoming();
+  if (v === "manage") fixGrid($("manageGrid"));
   window.scrollTo(0, 0);
 }
 document.querySelectorAll("[data-go]").forEach(b => b.addEventListener("click", () => go(b.dataset.go)));
@@ -908,13 +931,13 @@ function renderDaily() {
   const cnt = (g, st) => g.filter(r => r.status === st).length;
   const rows = diseaseKeys(list).map(k => {
     const g = list.filter(r => r.disease === k);
-    return [k, g.length, cnt(g, "مشتبه به"), cnt(g, "مؤكد"), cnt(g, "تحت العلاج"), cnt(g, "متعافٍ")];
+    return [k, g.length, cnt(g, "مشتبه به"), cnt(g, "مؤكد"), cnt(g, "تحت العلاج"), cnt(g, "متعافٍ"), cnt(g, "متوفى")];
   }).filter(r => r[1] > 0 || DISEASES.includes(r[0]));
-  const tot = ["الإجمالي", list.length, cnt(list, "مشتبه به"), cnt(list, "مؤكد"), cnt(list, "تحت العلاج"), cnt(list, "متعافٍ")];
+  const tot = ["الإجمالي", list.length, cnt(list, "مشتبه به"), cnt(list, "مؤكد"), cnt(list, "تحت العلاج"), cnt(list, "متعافٍ"), cnt(list, "متوفى")];
   $("dBody").innerHTML = reportHead("التقرير الفوري واليومي" + ($("dGroup").value ? " - " + $("dGroup").value : "")) +
     `<h3 style="margin-top:12px">التاريخ: ${esc(d)}</h3>` +
     (list.length ? "" : '<div class="muted">لا توجد حالات مسجلة في هذا التاريخ (صفر حالات).</div>' + (DEMO_ON ? demoStaffHtml() : "")) +
-    table(["المرض", "العدد", "مشتبه به", "مؤكد", "تحت العلاج", "متعافٍ"], rows, tot);
+    table(["المرض", "العدد", "مشتبه به", "مؤكد", "تحت العلاج", "متعافٍ", "وفيات"], rows, tot);
 }
 
 /* ===== التقرير السنوي ===== */
@@ -965,10 +988,10 @@ function fillYearsP() {
 function periodSection(list, ids, title) {
   const keys = [...new Set([...ids, ...list.map(r => r.disease)])];
   const cnt = (g, st) => g.filter(r => r.status === st).length;
-  const rows = keys.map(k => { const g = list.filter(r => r.disease === k); return [k, g.length, cnt(g, "مشتبه به"), cnt(g, "مؤكد"), cnt(g, "تحت العلاج"), cnt(g, "متعافٍ")]; })
+  const rows = keys.map(k => { const g = list.filter(r => r.disease === k); return [k, g.length, cnt(g, "مشتبه به"), cnt(g, "مؤكد"), cnt(g, "تحت العلاج"), cnt(g, "متعافٍ"), cnt(g, "متوفى")]; })
     .filter(r => r[1] > 0 || ids.includes(r[0]));
-  const tot = ["الإجمالي", list.length, cnt(list, "مشتبه به"), cnt(list, "مؤكد"), cnt(list, "تحت العلاج"), cnt(list, "متعافٍ")];
-  return `<h3 style="margin-top:12px">${esc(title)}</h3>` + table(["المرض", "العدد", "مشتبه به", "مؤكد", "تحت العلاج", "متعافٍ"], rows, tot);
+  const tot = ["الإجمالي", list.length, cnt(list, "مشتبه به"), cnt(list, "مؤكد"), cnt(list, "تحت العلاج"), cnt(list, "متعافٍ"), cnt(list, "متوفى")];
+  return `<h3 style="margin-top:12px">${esc(title)}</h3>` + table(["المرض", "العدد", "مشتبه به", "مؤكد", "تحت العلاج", "متعافٍ", "وفيات"], rows, tot);
 }
 function renderPeriodic() {
   const y = $("pYear").value || new Date().getFullYear();
@@ -1106,13 +1129,13 @@ function renderWeekly() {
   const keys = [...new Set([...LIST_B, ...list.map(r => r.disease)])];
   const rows = keys.map(k => {
     const g = list.filter(r => r.disease === k);
-    return [k, g.length, cnt(g, "مشتبه به"), cnt(g, "مؤكد"), cnt(g, "تحت العلاج"), cnt(g, "متعافٍ")];
+    return [k, g.length, cnt(g, "مشتبه به"), cnt(g, "مؤكد"), cnt(g, "تحت العلاج"), cnt(g, "متعافٍ"), cnt(g, "متوفى")];
   }).filter(r => r[1] > 0 || LIST_B.includes(r[0]));
-  const tot = ["الإجمالي", list.length, cnt(list, "مشتبه به"), cnt(list, "مؤكد"), cnt(list, "تحت العلاج"), cnt(list, "متعافٍ")];
+  const tot = ["الإجمالي", list.length, cnt(list, "مشتبه به"), cnt(list, "مؤكد"), cnt(list, "تحت العلاج"), cnt(list, "متعافٍ"), cnt(list, "متوفى")];
   $("wBody").innerHTML = reportHead("التقرير الأسبوعي - القائمة (ب)" + (grp ? " - " + grp : "")) +
     `<h3 style="margin-top:12px">الفترة: ${esc(from || "—")} إلى ${esc(to || "—")}</h3>` +
     (list.length ? "" : '<div class="muted">لا توجد حالات في هذه الفترة (صفر حالات).</div>' + (DEMO_ON ? demoStaffHtml() : "")) +
-    table(["المرض", "العدد", "مشتبه به", "مؤكد", "تحت العلاج", "متعافٍ"], rows, tot);
+    table(["المرض", "العدد", "مشتبه به", "مؤكد", "تحت العلاج", "متعافٍ", "وفيات"], rows, tot);
 }
 ["wFrom", "wTo", "wGroup"].forEach(id => $(id).addEventListener("change", renderWeekly));
 $("wImg").addEventListener("click", () => captureAsImage("wBody", "weekly-report"));
