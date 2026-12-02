@@ -122,6 +122,13 @@ tr.total td{font-weight:bold;background:#f3f6fa}
 .pager button{min-width:90px}
 button:disabled{opacity:.5}
 .btn.b-ministry{background:linear-gradient(#ff9f4a,#c85a0c)!important;box-shadow:0 5px 0 #7a3806!important;color:#fff}
+.adm-sec{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:10px;margin:0}
+.adm-title{font-size:13px;color:var(--pri-d);font-weight:bold;margin-bottom:8px;text-align:center}
+.adm-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.adm-card{background:linear-gradient(#f7fbff,#eaf2fd);border:1px solid #b8cbe6;border-radius:14px;padding:10px 6px;text-align:center;color:var(--text);box-shadow:0 2px 0 #c8d7ea;font-family:inherit;font-size:13px;cursor:pointer;margin:0}
+.adm-card b{display:block;font-size:14px;margin-top:4px}
+.adm-card small{color:var(--muted);font-size:11px}
+.adm-card:active{transform:translateY(2px)}
 </style>
 </head>
 <body>
@@ -192,7 +199,13 @@ button:disabled{opacity:.5}
     <div class="grid">
       <button class="btn b-red full" data-go="new">🚨 بلاغ جديد</button>
       <button class="btn b-blue" data-go="list">📋 السجل</button>
-      <button class="btn b-yellow" data-min="locality" data-go="struct">🗺️ الهيكل الإداري وأرقام المدراء - وضعهم الراهن</button>
+      <div class="full adm-sec" data-min="locality">
+        <div class="adm-title">الإدارة والبيانات المؤسسية</div>
+        <div class="adm-grid">
+          <button class="adm-card" data-go="struct">🗺️<b>الهيكل الإداري</b><small>المستويات وحالة الاعتماد</small></button>
+          <button class="adm-card" data-go="officials">👥<b>دليل المسؤولين</b><small>الأسماء والأرقام والحالة</small></button>
+        </div>
+      </div>
       <button class="btn b-green" data-go="stats">📊 الإحصائيات</button>
       <button class="btn b-gray" data-go="reports">📤 التقارير</button>
       <a class="btn b-green full" data-min="ministry" href="national-registry.html" style="display:block;text-align:center;text-decoration:none">🗂️ السجل القومي للولايات</a>
@@ -371,6 +384,27 @@ button:disabled{opacity:.5}
       </div>
     </div>
     <div class="card report-frame" id="aBody"></div>
+  </div>
+
+  <!-- دليل المسؤولين -->
+  <div class="screen" id="s-officials">
+    <button class="back3d" data-go="home">← رجوع للقائمة</button>
+    <div class="card">
+      <h3>دليل المسؤولين</h3>
+      <div class="muted">الأرقام هنا للاتصال الإداري، ولا تُعرض أرقام الدخول. يظهر لغير الوزارة المعتمد فقط ضمن نطاقه.</div>
+      <div id="offAdd" class="hidden">
+        <label for="oName">الاسم</label><input id="oName">
+        <label for="oTitle">المسمى الوظيفي والإداري</label><input id="oTitle">
+        <label for="oState">الولاية</label><input id="oState" placeholder="مثال: ولاية الجزيرة">
+        <label for="oLoc">المحلية</label><input id="oLoc">
+        <label for="oUnit">الوحدة الإدارية</label><input id="oUnit">
+        <label for="oFac">المركز الصحي أو المعمل (إن وجد)</label><input id="oFac">
+        <label for="oPhone">رقم الاتصال الإداري</label><input id="oPhone" inputmode="tel">
+        <label><input type="checkbox" id="oOk" style="width:auto"> معتمد من الوزارة</label>
+        <button class="btn b-green" id="oSave">حفظ</button>
+      </div>
+      <div id="offList"></div>
+    </div>
   </div>
 
   <!-- التقارير الدورية: ربع وثلاثة أرباع ونصف سنوية -->
@@ -591,6 +625,7 @@ function go(v) {
   if (v === "contacts") { dSel = dSel || {}; renderContacts(); }
   if (v === "users") renderUsers();
   if (v === "msgs") renderMsgs();
+  if (v === "officials") loadOfficials();
   window.scrollTo(0, 0);
 }
 document.querySelectorAll("[data-go]").forEach(b => b.addEventListener("click", () => go(b.dataset.go)));
@@ -648,7 +683,7 @@ function renderStruct() {
     return;
   }
   box.innerHTML = h + (items.length
-    ? `<div class="grid3">${items.map((it, i) => `<button class="btn btn3d ${it.c}" data-i="${i}">${esc(it.l)}</button>`).join("")}</div>`
+    ? `<div class="grid3">${items.map((it, i) => `<button class="btn btn3d ${it.c}" data-i="${i}">${esc(it.l)}${badgeTxt()}</button>`).join("")}</div>`
     : pending);
   box.querySelectorAll("[data-i]").forEach(b => b.addEventListener("click", () => items[+b.dataset.i].a()));
 }
@@ -939,6 +974,55 @@ $("pPeriod").addEventListener("change", renderPeriodic);
 document.querySelectorAll("[data-per]").forEach(b => b.addEventListener("click", () => { $("pPeriod").value = b.dataset.per; go("periodic"); }));
 $("pImg").addEventListener("click", () => captureAsImage("pBody", "periodic-report"));
 $("pWa").addEventListener("click", () => shareReportImage("pBody", "periodic-report", "التقرير الدوري"));
+
+/* ===== دليل المسؤولين (مجموعة officials) ===== */
+function badgeTxt() { return ADMIN_META.status.includes("غير معتمد") ? " ⏳" : " ✅"; }
+function canManageOfficials() { return role === "ministry" || role === "sysadmin"; }
+function offQuery() {
+  const c = db.collection("officials");
+  if (canManageOfficials()) return c;
+  if (role === "state") return c.where("approved", "==", true).where("state", "==", me.state);
+  if (role === "locality") return c.where("approved", "==", true).where("locality", "==", me.locality);
+  if (role === "unit") return c.where("approved", "==", true).where("unit", "==", me.unit);
+  if (role === "center") return c.where("approved", "==", true).where("facility", "==", me.facility);
+  return null;
+}
+async function loadOfficials() {
+  $("offAdd").classList.toggle("hidden", !canManageOfficials());
+  const q = offQuery();
+  if (!q) { $("offList").innerHTML = '<div class="empty">لا توجد بيانات متاحة لدورك</div>'; return; }
+  $("offList").innerHTML = '<div class="muted">جارٍ التحميل...</div>';
+  try {
+    const snap = await q.get();
+    const list = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    $("offList").innerHTML = list.length ? list.map(o => `
+      <div class="btn3d-box user-box" style="display:block">
+        <strong>${esc(o.name || "—")}</strong> <span class="muted">${esc(o.title || "")}</span>
+        <div class="user-line">${esc(o.state || "—")} – ${esc(o.locality || "—")} – ${esc(o.unit || "—")} – ${esc(o.facility || "—")}</div>
+        <div class="muted">${o.approved === true ? "✅ معتمد" : "⏳ بانتظار الاعتماد"}</div>
+        ${o.phone ? `<button class="btn btn3d b-blue" onclick="callConfirm('${esc(o.phone)}')">📞 ${esc(o.phone)}</button><a class="btn btn3d b-green" href="${waLink(o.phone)}" target="_blank" rel="noopener">💬 واتساب</a>` : ""}
+      </div>`).join("") : '<div class="empty">لا يوجد مسؤولون معتمدون بعد</div>';
+  } catch (e) {
+    $("offList").innerHTML = '<div class="empty">تعذّر التحميل، تحقق من الصلاحيات</div>';
+  }
+}
+$("oSave").addEventListener("click", async () => {
+  const name = $("oName").value.trim(), phone = normPhone($("oPhone").value);
+  if (!name) return alert("اكتب الاسم");
+  if (phone.length < 9) return alert("رقم الاتصال غير صحيح");
+  const ok = $("oOk").checked;
+  try {
+    await db.collection("officials").add({
+      name, title: $("oTitle").value.trim(), state: $("oState").value.trim(), locality: $("oLoc").value.trim(),
+      unit: $("oUnit").value.trim(), facility: $("oFac").value.trim(), phone,
+      approved: ok, approvedBy: ok ? (me.name || "") : "", by: me.uid, created: Date.now()
+    });
+    ["oName","oTitle","oState","oLoc","oUnit","oFac","oPhone"].forEach(id => $(id).value = "");
+    $("oOk").checked = false;
+    alert("تم الحفظ ✓");
+    loadOfficials();
+  } catch (e) { alert("تعذّر الحفظ، تحقق من الصلاحيات والإنترنت"); }
+});
 
 /* ===== حفظ كصورة وواتساب ===== */
 async function captureAsImage(elId, name) {
