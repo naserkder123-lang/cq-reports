@@ -1445,6 +1445,15 @@ async function enter(uid) {
   await loadMsgs();
   go("home");
 }
+  let receipts = {};
+async function loadReceipts() {
+  try {
+    const q = canManageOfficials() ? db.collection("receipts") : db.collection("receipts").where("reporter", "==", me.uid);
+    const snap = await q.get();
+    receipts = {};
+    snap.docs.forEach(d => { receipts[d.data().reportId] = { id: d.id, ...d.data() }; });
+  } catch (e) { receipts = {}; }
+  }
 function attachReceipts() { reports.forEach(r => { r.received = receipts[r.id] || null; }); }
 function renderIncoming() {
   $("incBody").innerHTML = reports.length ? reports.map(r => recHtml(r) +
