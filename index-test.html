@@ -1393,7 +1393,7 @@ $("regBtn").addEventListener("click", async () => {
   try {
     const cred = await auth.createUserWithEmailAndPassword(emailOf(p), pw);
     await db.collection("users").doc(cred.user.uid).set({
-      name, phone: p, role: "entry", empNo,
+      name, phone: p, role: "entry", status: "pending", empNo,
       state: $("rState").value, locality: $("rLoc").value,
       unit: $("rUnit").value || "", facility: $("rFac").value.trim()
     });
